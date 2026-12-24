@@ -1,6 +1,6 @@
 # Lumia 640 XL RM-1096 · Development and builds / 开发与构建
 
-[Device](../README.md) · [设备与安装](../README.zh-CN.md) · [Acceptance / 验收](TESTING.md) · [Workflow / 工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)
+[Device](../README.md) · [设备与安装](../README.zh-CN.md) · [Patches](PATCHES.md) · [补丁说明](PATCHES.zh-CN.md) · [Acceptance / 验收](TESTING.md) · [Workflow / 工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)
 
 ## Scope · 目录分工
 

@@ -1,6 +1,6 @@
 # Lumia 640 XL LTE Dual SIM (RM-1096)
 
-[简体中文](README.zh-CN.md) · [Build a microSD image](docs/BUILD.md) · [Test a fresh card](docs/TESTING.md)
+[简体中文](README.zh-CN.md) · [Patch guide](docs/PATCHES.md) · [Build a microSD image](docs/BUILD.md) · [Test a fresh card](docs/TESTING.md)
 
 Maintainer [nildeveloper](https://github.com/nildeveloper) · Port under test · MSM8926 · ARMv7 · 1 GB
 

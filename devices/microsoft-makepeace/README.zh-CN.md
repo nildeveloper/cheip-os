@@ -1,6 +1,6 @@
 # Lumia 640 XL LTE 双卡版（RM-1096）
 
-[English](README.md) · [构建与适配进展](docs/BUILD.md) · [新卡验收](docs/TESTING.md)
+[English](README.md) · [补丁说明与排查索引](docs/PATCHES.zh-CN.md) · [构建与适配进展](docs/BUILD.md) · [新卡验收](docs/TESTING.md)
 
 维护者 [nildeveloper](https://github.com/nildeveloper) · 移植验证阶段 · MSM8926 · ARMv7 · 1 GB 内存
 
