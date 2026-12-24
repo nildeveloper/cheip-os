@@ -1,5 +1,7 @@
 # Fresh-card acceptance · 新卡统一验收
 
+[Patch guide](PATCHES.md) · [补丁说明与排查索引](PATCHES.zh-CN.md) · [Build / 构建](BUILD.md)
+
 Record the build commit, image SHA-256 and exact RM number. Mark each result **pass, fail, blocked or untested**. Leave anything unobserved untested. Compare the old and new cards with the same supply, AP, track and headset. Keep an untouched copy of the old card.
 
 记录构建提交、镜像摘要和 RM 型号。每项标记为**通过、失败、受阻、未测**。新旧卡对照时使用相同供电、接入点、曲目和耳机。原卡保留，不叠加补丁。
