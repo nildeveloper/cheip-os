@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Adapted from cheipstudio-cmyk/cheip-os #321. Keep the user session bus independent.
+[ "$(uname -r)" = @KERNELRELEASE@ ] || exit 0
+while [ -e /etc/runlevels/default/makepeace-memory ]; do
+    for pid in $(pidof dbus-daemon NetworkManager ModemManager wpa_supplicant qmi-proxy rmtfs \
+        cheip-phone udevd cheip-usb udhcpd unudhcpd dropbear cheip-charge supervise-daemon 2>/dev/null); do
+        proc=/proc/$pid
+        read -r name < "$proc/comm" || continue
+        if [ "$name" = dbus-daemon ]; then
+            tr '\000' '\n' < "$proc/cmdline" | grep -Fxq -- --system || continue
+        fi
+        read -r current < "$proc/oom_score_adj" || continue
+        if [ "$current" -gt -900 ]; then
+            echo -900 > "$proc/oom_score_adj" || :
+        fi
+    done 2>/dev/null
+    if [ -e /run/cheip-screen-off ]; then sleep 60; else sleep 10; fi
+done

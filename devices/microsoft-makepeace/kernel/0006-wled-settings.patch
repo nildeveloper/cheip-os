@@ -1,0 +1,212 @@
+Subject: [PATCH] backlight: qcom: expose the PM8226 WLED configuration for inspection
+
+Expose the controller type, enabled strings, limit codes and modulation
+settings of the PM8226 WLED block. The inspection path leaves the boot
+configuration in effect and skips backlight registration and setup.
+
+Reference: Qualcomm PM8226 reference DT, Cheip OS PRs #278 and #305.
+
+diff --git a/Documentation/devicetree/bindings/leds/backlight/qcom-wled.yaml b/Documentation/devicetree/bindings/leds/backlight/qcom-wled.yaml
+--- a/Documentation/devicetree/bindings/leds/backlight/qcom-wled.yaml
++++ b/Documentation/devicetree/bindings/leds/backlight/qcom-wled.yaml
+@@ -18,6 +18,7 @@
+ properties:
+   compatible:
+     enum:
++      - qcom,pm8226-wled
+       - qcom,pm8941-wled
+       - qcom,pmi8950-wled
+       - qcom,pmi8994-wled
+@@ -169,7 +170,9 @@
+       properties:
+         compatible:
+           contains:
+-            const: qcom,pm8941-wled
++            enum:
++              - qcom,pm8226-wled
++              - qcom,pm8941-wled
+ 
+     then:
+       properties:
+@@ -238,6 +241,32 @@
+         max-brightness:
+           minimum: 0
+           maximum: 4095
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: qcom,pm8226-wled
++    then:
++      properties:
++        default-brightness: false
++        max-brightness: false
++        qcom,cs-out: false
++        qcom,cabc: false
++        qcom,ext-gen: false
++        qcom,current-limit: false
++        qcom,current-limit-microamp: false
++        qcom,current-boost-limit: false
++        qcom,switching-freq: false
++        qcom,ovp: false
++        qcom,ovp-millivolt: false
++        qcom,num-strings: false
++        qcom,enabled-strings: false
++        qcom,external-pfet: false
++        qcom,auto-string-detection: false
++        qcom,modulator-sel: false
++        qcom,cabc-sel: false
++        interrupts: false
++        interrupt-names: false
+ 
+ required:
+   - compatible
+diff --git a/drivers/video/backlight/qcom-wled.c b/drivers/video/backlight/qcom-wled.c
+--- a/drivers/video/backlight/qcom-wled.c
++++ b/drivers/video/backlight/qcom-wled.c
+@@ -12,6 +12,7 @@
+ #include <linux/of_address.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
++#include <linux/sysfs.h>
+ 
+ /* From DT binding */
+ #define WLED_MAX_STRINGS				4
+@@ -74,6 +75,10 @@
+ 
+ #define WLED3_SINK_REG_STR_CABC(n)			(0x66 + (n * 0x10))
+ #define  WLED3_SINK_REG_STR_CABC_MASK			BIT(7)
++
++#define PM8226_WLED_BASE				0xd800
++#define PM8226_WLED_REG_TYPE				0x04
++#define PM8226_WLED_REG_SUBTYPE				0x05
+ 
+ /* WLED4 specific control registers */
+ #define WLED4_CTRL_REG_SHORT_PROTECT			0x5e
+@@ -1623,6 +1628,93 @@
+ 	.update_status = wled_update_status,
+ };
+ 
++struct pm8226_wled_attribute {
++	struct device_attribute attr;
++	unsigned int reg;
++	unsigned int mask;
++};
++
++static ssize_t pm8226_wled_show(struct device *dev, struct device_attribute *attr,
++			       char *buf)
++{
++	const struct pm8226_wled_attribute *field;
++	struct regmap *regmap = dev_get_drvdata(dev);
++	unsigned int value;
++	int ret;
++
++	field = container_of(attr, struct pm8226_wled_attribute, attr);
++	ret = regmap_read(regmap, PM8226_WLED_BASE + field->reg, &value);
++	if (ret) {
++		dev_err_ratelimited(dev, "Read WLED %s failed: %d\n", attr->attr.name, ret);
++		return ret;
++	}
++
++	return sysfs_emit(buf, "%u\n", (value & field->mask) >> __ffs(field->mask));
++}
++
++#define PM8226_WLED_ATTR(_name, _reg, _mask)				\
++	static struct pm8226_wled_attribute pm8226_wled_##_name = {	\
++		.attr = __ATTR(_name, 0444, pm8226_wled_show, NULL),	\
++		.reg = _reg,							\
++		.mask = _mask,							\
++	}
++
++PM8226_WLED_ATTR(peripheral_type, PM8226_WLED_REG_TYPE, GENMASK(7, 0));
++PM8226_WLED_ATTR(peripheral_subtype, PM8226_WLED_REG_SUBTYPE, GENMASK(7, 0));
++PM8226_WLED_ATTR(module_enabled, WLED3_CTRL_REG_MOD_EN, WLED3_CTRL_REG_MOD_EN_MASK);
++PM8226_WLED_ATTR(enabled_strings, WLED3_SINK_REG_CURR_SINK, WLED3_SINK_REG_CURR_SINK_MASK);
++PM8226_WLED_ATTR(boost_limit_code, WLED3_CTRL_REG_ILIMIT, WLED3_CTRL_REG_ILIMIT_MASK);
++PM8226_WLED_ATTR(ovp_code, WLED3_CTRL_REG_OVP, WLED3_CTRL_REG_OVP_MASK);
++PM8226_WLED_ATTR(switching_freq_code, WLED3_CTRL_REG_FREQ, WLED3_CTRL_REG_FREQ_MASK);
++PM8226_WLED_ATTR(string0_current_code, WLED3_SINK_REG_STR_FULL_SCALE_CURR(0),
++		 WLED3_SINK_REG_STR_FULL_SCALE_CURR_MASK);
++PM8226_WLED_ATTR(string1_current_code, WLED3_SINK_REG_STR_FULL_SCALE_CURR(1),
++		 WLED3_SINK_REG_STR_FULL_SCALE_CURR_MASK);
++PM8226_WLED_ATTR(string2_current_code, WLED3_SINK_REG_STR_FULL_SCALE_CURR(2),
++		 WLED3_SINK_REG_STR_FULL_SCALE_CURR_MASK);
++PM8226_WLED_ATTR(string0_external_modulation, WLED3_SINK_REG_STR_MOD_SRC(0),
++		 WLED3_SINK_REG_STR_MOD_SRC_MASK);
++PM8226_WLED_ATTR(string1_external_modulation, WLED3_SINK_REG_STR_MOD_SRC(1),
++		 WLED3_SINK_REG_STR_MOD_SRC_MASK);
++PM8226_WLED_ATTR(string2_external_modulation, WLED3_SINK_REG_STR_MOD_SRC(2),
++		 WLED3_SINK_REG_STR_MOD_SRC_MASK);
++
++static struct attribute *pm8226_wled_attrs[] = {
++	&pm8226_wled_peripheral_type.attr.attr,
++	&pm8226_wled_peripheral_subtype.attr.attr,
++	&pm8226_wled_module_enabled.attr.attr,
++	&pm8226_wled_enabled_strings.attr.attr,
++	&pm8226_wled_boost_limit_code.attr.attr,
++	&pm8226_wled_ovp_code.attr.attr,
++	&pm8226_wled_switching_freq_code.attr.attr,
++	&pm8226_wled_string0_current_code.attr.attr,
++	&pm8226_wled_string1_current_code.attr.attr,
++	&pm8226_wled_string2_current_code.attr.attr,
++	&pm8226_wled_string0_external_modulation.attr.attr,
++	&pm8226_wled_string1_external_modulation.attr.attr,
++	&pm8226_wled_string2_external_modulation.attr.attr,
++	NULL,
++};
++
++static const struct attribute_group pm8226_wled_group = {
++	.name = "boot_state",
++	.attrs = pm8226_wled_attrs,
++};
++
++static int pm8226_wled_probe(struct device *dev, struct regmap *regmap)
++{
++	u32 address;
++
++	if (!of_device_is_compatible(dev->parent->of_node, "qcom,pm8226") ||
++	    of_property_read_u32(dev->of_node, "reg", &address) ||
++	    address != PM8226_WLED_BASE)
++		return dev_err_probe(dev, -EINVAL, "Unexpected PM8226 WLED location\n");
++
++	/* Leave the bootloader configuration in place while it is examined. */
++	dev_set_drvdata(dev, regmap);
++	return devm_device_add_group(dev, &pm8226_wled_group);
++}
++
+ static int wled_probe(struct platform_device *pdev)
+ {
+ 	struct backlight_properties props;
+@@ -1637,6 +1729,9 @@
+ 		dev_err(&pdev->dev, "Unable to get regmap\n");
+ 		return -EINVAL;
+ 	}
++
++	if (of_device_is_compatible(pdev->dev.of_node, "qcom,pm8226-wled"))
++		return pm8226_wled_probe(&pdev->dev, regmap);
+ 
+ 	wled = devm_kzalloc(&pdev->dev, sizeof(*wled), GFP_KERNEL);
+ 	if (!wled)
+@@ -1721,8 +1816,12 @@
+ 
+ static void wled_remove(struct platform_device *pdev)
+ {
+-	struct wled *wled = platform_get_drvdata(pdev);
+-
++	struct wled *wled;
++
++	if (of_device_is_compatible(pdev->dev.of_node, "qcom,pm8226-wled"))
++		return;
++
++	wled = platform_get_drvdata(pdev);
+ 	mutex_destroy(&wled->lock);
+ 	cancel_delayed_work_sync(&wled->ovp_work);
+ 	disable_irq(wled->short_irq);
+@@ -1730,6 +1829,7 @@
+ }
+ 
+ static const struct of_device_id wled_match_table[] = {
++	{ .compatible = "qcom,pm8226-wled" },
+ 	{ .compatible = "qcom,pm8941-wled", .data = (void *)3 },
+ 	{ .compatible = "qcom,pmi8950-wled", .data = (void *)4 },
+ 	{ .compatible = "qcom,pmi8994-wled", .data = (void *)4 },

@@ -1,0 +1,5074 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: cheip-shell\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: shell/ui/appopts.slint:86 shell/ui/settings.slint:396
+msgid "Version "
+msgstr "版本 "
+
+#: shell/ui/appopts.slint:90 shell/ui/files.slint:738 shell/ui/screens.slint:2363
+msgid "Install"
+msgstr "安装"
+
+#: shell/ui/appopts.slint:91 shell/ui/files.slint:738 shell/ui/store.slint:35
+msgid "Update"
+msgstr "更新"
+
+#: shell/ui/appopts.slint:92
+msgid "Store page"
+msgstr "商店页面"
+
+#: shell/ui/appopts.slint:93 shell/ui/screens.slint:1656
+msgid "Remove"
+msgstr "移除"
+
+#: shell/ui/appopts.slint:95
+msgid "Options"
+msgstr "选项"
+
+#: shell/ui/appopts.slint:98 shell/src/ctl_settings.rs:395
+msgid "Credits"
+msgstr "致谢"
+
+#: shell/ui/appopts.slint:103
+msgid "Made with the help of {} on GitHub. Thank you!"
+msgstr "感谢 GitHub 上的 {} 提供帮助！"
+
+#: shell/ui/apps.slint:90 apps/novagram/src/tg.rs:326 shell/src/ctl_weather.rs:153
+msgid "Today"
+msgstr "今天"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Monday"
+msgid "M"
+msgstr "一"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Tuesday"
+msgid "T"
+msgstr "二"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Wednesday"
+msgid "W"
+msgstr "三"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Thursday"
+msgid "T"
+msgstr "四"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Friday"
+msgid "F"
+msgstr "五"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Saturday"
+msgid "S"
+msgstr "六"
+
+#: shell/ui/apps.slint:97 shell/ui/clock.slint:52 shell/ui/setup.slint:170
+msgctxt "Sunday"
+msgid "S"
+msgstr "日"
+
+#: shell/ui/apps.slint:144
+msgid " event"
+msgstr " 个日程"
+
+#: shell/ui/apps.slint:144
+msgid " events"
+msgstr " 个日程"
+
+#: shell/ui/apps.slint:154
+msgid "Nothing planned. Tap + to add an event"
+msgstr "暂无安排。点按 + 添加日程"
+
+#: shell/ui/apps.slint:158
+msgid "Coming up"
+msgstr "即将开始"
+
+#: shell/ui/apps.slint:181
+msgid "New event"
+msgstr "新建日程"
+
+#: shell/ui/apps.slint:181
+msgid "Edit event"
+msgstr "编辑日程"
+
+#: shell/ui/apps.slint:187 shell/ui/apps.slint:568 shell/ui/apps.slint:590
+msgid "Title"
+msgstr "标题"
+
+#: shell/ui/apps.slint:192 shell/ui/setup.slint:204
+msgid "Time"
+msgstr "时间"
+
+#: shell/ui/apps.slint:203
+msgid "Reminder"
+msgstr "提醒"
+
+#: shell/ui/apps.slint:213 shell/ui/apps.slint:345 shell/ui/clock.slint:165
+msgid "Cancel"
+msgstr "取消"
+
+#: shell/ui/apps.slint:215 shell/ui/phone.slint:454 shell/ui/remote.slint:116
+msgid "Save"
+msgstr "保存"
+
+#: shell/ui/apps.slint:254
+msgid "From {}"
+msgstr "来自 {}"
+
+#: shell/ui/apps.slint:259
+msgid "Close"
+msgstr "关闭"
+
+#: shell/ui/apps.slint:269
+msgid "Other calendars"
+msgstr "其他日历"
+
+#: shell/ui/apps.slint:280
+msgid "Add a calendar by its link. Its events come again by themselves and stay read only."
+msgstr "通过链接订阅日历。日程将自动更新，仅供查看。"
+
+#: shell/ui/apps.slint:283
+msgid "Link (https:// or webcal://)"
+msgstr "链接（https:// 或 webcal://）"
+
+#: shell/ui/apps.slint:284
+msgid "Name (optional)"
+msgstr "名称（选填）"
+
+#: shell/ui/apps.slint:286
+msgid "Google Calendar: the calendar's settings, Secret address in iCal format"
+msgstr "Google 日历请使用日历设置中的 iCal 格式私密地址"
+
+#: shell/ui/apps.slint:292 shell/src/ctl_cal.rs:378
+msgid "Import an .ics file"
+msgstr "导入 .ics 文件"
+
+#: shell/ui/apps.slint:296 shell/ui/apps.slint:346 shell/ui/screens.slint:1556
+msgid "Add"
+msgstr "添加"
+
+#: shell/ui/apps.slint:304
+msgid "Your calendars"
+msgstr "我的日历"
+
+#: shell/ui/apps.slint:331
+msgid "Add 1 event to your calendar?"
+msgstr "要向日历添加 1 个日程吗？"
+
+#: shell/ui/apps.slint:331
+msgid "Add {} events to your calendar?"
+msgstr "要向日历添加 {} 个日程吗？"
+
+#: shell/ui/apps.slint:458 shell/ui/screens.slint:707 shell/ui/screens.slint:1524
+msgid "Notes"
+msgstr "便签"
+
+#: shell/ui/apps.slint:466 shell/ui/mail.slint:319 apps/code/ui/app.slint:544
+msgid "All"
+msgstr "全部"
+
+#: shell/ui/apps.slint:467
+msgid "Pinned"
+msgstr "已置顶"
+
+#: shell/ui/apps.slint:500 shell/ui/phone.slint:222 shell/ui/store.slint:323
+msgid " more"
+msgstr " 项未显示"
+
+#: shell/ui/apps.slint:501
+msgid "Empty list"
+msgstr "空列表"
+
+#: shell/ui/apps.slint:509
+msgid "No notes yet"
+msgstr "暂无便签"
+
+#: shell/ui/apps.slint:509
+msgid "Tap New to write a note or a checklist"
+msgstr "点按“新建”来写便签或列清单"
+
+#: shell/ui/apps.slint:517
+msgid "Checklist"
+msgstr "清单"
+
+#: shell/ui/apps.slint:517
+msgid "Text"
+msgstr "文本"
+
+#: shell/ui/apps.slint:544
+msgid "New"
+msgstr "新建"
+
+#: shell/ui/apps.slint:578
+msgid "Note"
+msgstr "便签"
+
+#: shell/ui/apps.slint:612
+msgid "Add item"
+msgstr "添加项目"
+
+#: shell/ui/apps.slint:630
+msgid "1 ticked item"
+msgstr "1 项已完成"
+
+#: shell/ui/apps.slint:630
+msgid " ticked items"
+msgstr " 项已完成"
+
+#: shell/ui/apps.slint:731
+msgid "Starting camera…"
+msgstr "正在启动相机…"
+
+#: shell/ui/audio.slint:42 apps/novagram/ui/app.slint:1313 apps/novagram/ui/app.slint:1391
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: shell/ui/audio.slint:100
+msgid "LIVE"
+msgstr "直播"
+
+#: shell/ui/audio.slint:123 shell/ui/screens.slint:705 shell/src/calendar.rs
+msgid "Music"
+msgstr "音乐"
+
+#: shell/ui/audio.slint:125
+msgid "Looking for your songs…"
+msgstr "正在查找歌曲…"
+
+#: shell/ui/audio.slint:131
+msgid "Shuffle"
+msgstr "随机播放"
+
+#: shell/ui/audio.slint:157
+msgid "Your music lives here"
+msgstr "这里是你的音乐库"
+
+#: shell/ui/audio.slint:158
+msgid "Put songs in the Music folder: from a computer over the cable, or download them."
+msgstr "用数据线连接电脑传输歌曲，或下载歌曲到“音乐”文件夹。"
+
+#: shell/ui/audio.slint:165
+msgid "Look again"
+msgstr "重新查找"
+
+#: shell/ui/audio.slint:199 shell/ui/audio.slint:203
+msgid "Radio"
+msgstr "电台"
+
+#: shell/ui/audio.slint:199 shell/src/controller.rs:154
+msgid "Radio & Podcasts"
+msgstr "电台和播客"
+
+#: shell/ui/audio.slint:204 shell/ui/audio.slint:207
+msgid "Podcasts"
+msgstr "播客"
+
+#: shell/ui/audio.slint:206
+msgid "Radio stations"
+msgstr "广播电台"
+
+#: shell/ui/audio.slint:210
+msgid "Search stations"
+msgstr "搜索电台"
+
+#: shell/ui/audio.slint:210
+msgid "Search podcasts"
+msgstr "搜索播客"
+
+#: shell/ui/browser.slint:25 shell/ui/browser.slint:121
+msgid "Search or type a URL"
+msgstr "搜索或输入网址"
+
+#: shell/ui/browser.slint:114
+msgid "Browse the web"
+msgstr "浏览网页"
+
+#: shell/ui/browser.slint:125 shell/src/ctl_settings.rs:785
+msgid "Shortcuts"
+msgstr "快捷方式"
+
+#: shell/ui/browser.slint:162
+msgid " tab"
+msgstr " 个标签页"
+
+#: shell/ui/browser.slint:162 shell/ui/webchrome.slint:183
+msgid " tabs"
+msgstr " 个标签页"
+
+#: shell/ui/browser.slint:176 shell/ui/webchrome.slint:75 shell/ui/webchrome.slint:216
+msgid "New tab"
+msgstr "新建标签页"
+
+#: shell/ui/clock.slint:30 shell/ui/clock.slint:491 shell/ui/clock.slint:515
+msgid "Alarm"
+msgstr "闹钟"
+
+#: shell/ui/clock.slint:81
+msgid "Select time"
+msgstr "选择时间"
+
+#: shell/ui/clock.slint:166 apps/novagram/ui/app.slint:1237 apps/code/ui/app.slint:586
+msgid "OK"
+msgstr "确定"
+
+#: shell/ui/clock.slint:179
+msgid "No alarms"
+msgstr "暂无闹钟"
+
+#: shell/ui/clock.slint:295 shell/ui/clock.slint:448
+msgid "Add a city"
+msgstr "添加城市"
+
+#: shell/ui/clock.slint:448 shell/ui/setup.slint:111 shell/src/ctl_settings.rs:899
+msgid "Time zone"
+msgstr "时区"
+
+#: shell/ui/clock.slint:453
+msgid "Search a city or a zone"
+msgstr "搜索城市或时区"
+
+#: shell/ui/clock.slint:453
+msgid "Search cities"
+msgstr "搜索城市"
+
+#: shell/ui/clock.slint:475
+msgid "No city with that name"
+msgstr "找不到该城市"
+
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:516 shell/ui/detox.slint:210
+msgid "Clock"
+msgstr "时钟"
+
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:517 shell/ui/screens.slint:2312
+msgid "Timer"
+msgstr "计时器"
+
+#: shell/ui/clock.slint:491 shell/ui/clock.slint:518
+msgid "Stopwatch"
+msgstr "秒表"
+
+#: shell/ui/clock.slint:552
+msgid "Stop"
+msgstr "停止"
+
+#: shell/ui/clock.slint:557
+msgid "Snooze"
+msgstr "稍后提醒"
+
+#: shell/ui/data.slint:560
+msgid "Home"
+msgstr "家庭"
+
+#: shell/ui/data.slint:561
+msgid "Work"
+msgstr "工作"
+
+#: shell/ui/data.slint:562
+msgid "Other"
+msgstr "其他"
+
+#: shell/ui/data.slint:563
+msgid "Mobile"
+msgstr "手机"
+
+#: shell/ui/data.slint:954 shell/ui/files.slint:142 apps/code/ui/app.slint:282
+msgid "Files"
+msgstr "文件"
+
+#: shell/ui/data.slint:1085 shell/ui/settings.slint:316 shell/ui/webchrome.slint:277
+msgid "Settings"
+msgstr "设置"
+
+#: shell/ui/detox.slint:194 shell/ui/detox.slint:389 shell/src/controller.rs:326
+msgid "Detox"
+msgstr "专注模式"
+
+#: shell/ui/detox.slint:198
+msgid "A quiet tablet. One big clock, the apps you choose, calls and messages. Nothing else."
+msgstr "让平板保持简洁。只显示大时钟、选定的应用、电话和信息。"
+
+#: shell/ui/detox.slint:198
+msgid "A quiet phone. One big clock, the apps you choose, calls and messages. Nothing else."
+msgstr "让手机保持简洁。只显示大时钟、选定的应用、电话和信息。"
+
+#: shell/ui/detox.slint:232 shell/ui/settings.slint:353 shell/src/ctl_settings.rs:725
+msgid "Apps"
+msgstr "应用"
+
+#: shell/ui/detox.slint:233 shell/ui/detox.slint:323
+msgid " of 3"
+msgstr " / 3"
+
+#: shell/ui/detox.slint:236
+msgid "Phone and Messages are always there. Add up to three more apps."
+msgstr "始终保留电话和信息。还能添加最多三个应用。"
+
+#: shell/ui/detox.slint:265
+msgid "Choose apps"
+msgstr "选择应用"
+
+#: shell/ui/detox.slint:278
+msgid "Night clock"
+msgstr "夜间时钟"
+
+#: shell/ui/detox.slint:279
+msgid "Dim and moving on black, after a minute untouched"
+msgstr "闲置一分钟后，时钟会变暗并在黑色背景上移动"
+
+#: shell/ui/detox.slint:292
+msgid "Bedside clock"
+msgstr "床头时钟"
+
+#: shell/ui/detox.slint:293
+msgid "The night clock sideways, for the tablet lying on its charger"
+msgstr "平板横放充电时显示横屏夜间时钟"
+
+#: shell/ui/detox.slint:293
+msgid "The night clock sideways, for the phone lying on its charger"
+msgstr "手机横放充电时显示横屏夜间时钟"
+
+#: shell/ui/detox.slint:306
+msgid "Start Detox"
+msgstr "开启专注模式"
+
+#: shell/ui/detox.slint:322
+msgid "Apps in Detox"
+msgstr "专注模式下的应用"
+
+#: shell/ui/detox.slint:352 shell/ui/files.slint:732 shell/ui/screens.slint:1006
+msgid "Done"
+msgstr "完成"
+
+#: shell/ui/detox.slint:439
+msgid "Keep holding to leave"
+msgstr "继续按住即可退出"
+
+#: shell/ui/detox.slint:439
+msgid "Tap for the night clock, hold to leave"
+msgstr "点按显示夜间时钟，长按退出"
+
+#: shell/ui/files.slint:87 shell/ui/phone.slint:476 shell/ui/settings.slint:1173
+msgid "Name"
+msgstr "名称"
+
+#: shell/ui/files.slint:151
+msgid "Internal storage"
+msgstr "内部存储"
+
+#: shell/ui/files.slint:159
+msgid "Categories"
+msgstr "分类"
+
+#: shell/ui/files.slint:176
+msgid "Indexing files…"
+msgstr "正在索引文件…"
+
+#: shell/ui/files.slint:187
+msgid "Pick a category"
+msgstr "选择分类"
+
+#: shell/ui/files.slint:188
+msgid "Or open Internal storage to browse the folders"
+msgstr "也可以打开内部存储浏览文件夹"
+
+#: shell/ui/files.slint:219 shell/ui/messages.slint:115 shell/ui/messages.slint:226
+msgid " selected"
+msgstr " 项已选"
+
+#: shell/ui/files.slint:224 shell/ui/keyboard.slint:214 shell/ui/messages.slint:120
+msgid "Select all"
+msgstr "全选"
+
+#: shell/ui/files.slint:315
+msgid "Empty folder. Paste here, or open another one"
+msgstr "空文件夹。可粘贴到此处或打开其他文件夹"
+
+#: shell/ui/files.slint:315 shell/ui/mail.slint:249
+msgid "Nothing here"
+msgstr "这里还没有内容"
+
+#: shell/ui/files.slint:349 shell/ui/keyboard.slint:215 shell/ui/messages.slint:448
+msgid "Copy"
+msgstr "复制"
+
+#: shell/ui/files.slint:350
+msgid "Move"
+msgstr "移动"
+
+#: shell/ui/files.slint:351 shell/ui/files.slint:441 apps/code/ui/app.slint:557
+msgid "Rename"
+msgstr "重命名"
+
+#: shell/ui/files.slint:352 shell/ui/files.slint:431 shell/ui/messages.slint:176
+msgid "Delete"
+msgstr "删除"
+
+#: shell/ui/files.slint:383
+msgid "Move "
+msgstr "移动 "
+
+#: shell/ui/files.slint:383
+msgid "Copy "
+msgstr "复制 "
+
+#: shell/ui/files.slint:383
+msgid " item"
+msgstr " 项"
+
+#: shell/ui/files.slint:383
+msgid " items"
+msgstr " 项"
+
+#: shell/ui/files.slint:388
+msgid "Pick a folder"
+msgstr "选择文件夹"
+
+#: shell/ui/files.slint:388
+msgid "Open a folder first"
+msgstr "请先打开文件夹"
+
+#: shell/ui/files.slint:402
+msgid "Paste here"
+msgstr "粘贴到此处"
+
+#: shell/ui/files.slint:420 shell/ui/files.slint:420 shell/ui/messages.slint:509
+msgid "Delete "
+msgstr "删除 "
+
+#: shell/ui/files.slint:420
+msgid " items?"
+msgstr " 项？"
+
+#: shell/ui/files.slint:426 shell/ui/messages.slint:515
+msgid "This can't be undone"
+msgstr "此操作无法撤销"
+
+#: shell/ui/files.slint:436 apps/code/ui/app.slint:448 apps/code/ui/app.slint:582
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: shell/ui/files.slint:572
+msgid "No preview for this file type"
+msgstr "无法预览此类文件"
+
+#: shell/ui/files.slint:735 shell/ui/settings.slint:859 shell/ui/store.slint:35
+msgid "Open"
+msgstr "打开"
+
+#: shell/ui/files.slint:738
+msgid "Updating…"
+msgstr "正在更新…"
+
+#: shell/ui/files.slint:738 shell/src/controller.rs:2771
+msgid "Installing…"
+msgstr "正在安装…"
+
+#: shell/ui/files.slint:738
+msgid "Try again"
+msgstr "重试"
+
+#: shell/ui/games.slint:121
+msgid "New game"
+msgstr "新游戏"
+
+#: shell/ui/games.slint:127
+msgid "2048! Keep going"
+msgstr "达到 2048！继续玩"
+
+#: shell/ui/games.slint:129
+msgid "No moves left"
+msgstr "无法继续移动"
+
+#: shell/ui/games.slint:129
+msgid "Score "
+msgstr "得分 "
+
+#: shell/ui/games.slint:129
+msgid ", your best!"
+msgstr "，新纪录！"
+
+#: shell/ui/games.slint:192
+msgid "Perfect x"
+msgstr "完美 ×"
+
+#: shell/ui/games.slint:196 shell/src/controller.rs:151
+msgid "Tower"
+msgstr "叠塔"
+
+#: shell/ui/games.slint:197
+msgid "Best "
+msgstr "最高分 "
+
+#: shell/ui/games.slint:199
+msgid "Tap to drop the block"
+msgstr "点按放下方块"
+
+#: shell/ui/games.slint:202
+msgid "New best!"
+msgstr "新纪录！"
+
+#: shell/ui/games.slint:202
+msgid "The tower fell"
+msgstr "塔倒了"
+
+#: shell/ui/games.slint:203
+msgid "Height "
+msgstr "高度 "
+
+#: shell/ui/games.slint:203
+msgid "  ·  Best "
+msgstr "  ·  最高 "
+
+#: shell/ui/games.slint:204
+msgid "Play again"
+msgstr "再玩一次"
+
+#: shell/ui/keyboard.slint:216
+msgid "Cut"
+msgstr "剪切"
+
+#: shell/ui/keyboard.slint:217
+msgid "Paste"
+msgstr "粘贴"
+
+#: shell/ui/keyboard.slint:219
+msgid "Clipboard"
+msgstr "剪贴板"
+
+#: shell/ui/keyboard.slint:262
+msgid "ABC"
+msgstr "ABC"
+
+#: shell/ui/keyboard.slint:264
+msgid "space"
+msgstr "空格"
+
+#: shell/ui/mail.slint:35 shell/ui/mail.slint:280
+msgid "(no subject)"
+msgstr "（无主题）"
+
+#: shell/ui/mail.slint:76 shell/src/controller.rs:155
+msgid "Mail"
+msgstr "邮件"
+
+#: shell/ui/mail.slint:78
+msgid "Gmail, iCloud, Libero, Yahoo, Aruba and any mailbox with IMAP."
+msgstr "支持 Gmail、iCloud、Libero、Yahoo、Aruba 及所有支持 IMAP 的邮箱。"
+
+#: shell/ui/mail.slint:83
+msgid "Email address"
+msgstr "电子邮箱"
+
+#: shell/ui/mail.slint:87 shell/ui/settings.slint:463
+msgid "Password"
+msgstr "密码"
+
+#: shell/ui/mail.slint:99
+msgid "Your name (shown to who you write to)"
+msgstr "你的姓名（收件人可见）"
+
+#: shell/ui/mail.slint:105
+msgid "Hide server settings"
+msgstr "隐藏服务器设置"
+
+#: shell/ui/mail.slint:105
+msgid "Server settings"
+msgstr "服务器设置"
+
+#: shell/ui/mail.slint:111
+msgid "Incoming (IMAP) server:993"
+msgstr "收件服务器（IMAP，端口 993）"
+
+#: shell/ui/mail.slint:115
+msgid "Outgoing (SMTP) server:465"
+msgstr "发件服务器（SMTP，端口 465）"
+
+#: shell/ui/mail.slint:125
+msgid "Sign in"
+msgstr "登录"
+
+#: shell/ui/mail.slint:131
+msgid "The password stays on this tablet. Mail talks only to your mail server, and only while the app is open."
+msgstr "密码仅保存在此平板上。仅在打开应用时连接你的邮件服务器。"
+
+#: shell/ui/mail.slint:131
+msgid "The password stays on this phone. Mail talks only to your mail server, and only while the app is open."
+msgstr "密码仅保存在此手机上。仅在打开应用时连接你的邮件服务器。"
+
+#: shell/ui/mail.slint:160
+msgid "New mail"
+msgstr "新邮件"
+
+#: shell/ui/mail.slint:164 shell/ui/picker.slint:89
+msgid "Send"
+msgstr "发送"
+
+#: shell/ui/mail.slint:168
+msgid "To"
+msgstr "收件人"
+
+#: shell/ui/mail.slint:172 shell/ui/mail.slint:176
+msgid "Cc"
+msgstr "抄送"
+
+#: shell/ui/mail.slint:177
+msgid "Bcc (hidden copy)"
+msgstr "密送"
+
+#: shell/ui/mail.slint:178
+msgid "Subject"
+msgstr "主题"
+
+#: shell/ui/mail.slint:181
+msgid "Write here"
+msgstr "在此输入"
+
+#: shell/ui/mail.slint:218
+msgid "Search in "
+msgstr "搜索范围 "
+
+#: shell/ui/mail.slint:241
+msgid "Loading..."
+msgstr "正在加载…"
+
+#: shell/ui/mail.slint:241
+msgid "Older mail"
+msgstr "更早的邮件"
+
+#: shell/ui/mail.slint:249
+msgid "Search this folder"
+msgstr "搜索此文件夹"
+
+#: shell/ui/mail.slint:249
+msgid "No mail found"
+msgstr "未找到邮件"
+
+#: shell/ui/mail.slint:250
+msgid "Write a name, an address or some words, then Enter"
+msgstr "输入姓名、邮箱地址或关键词，按回车搜索"
+
+#: shell/ui/mail.slint:250
+msgid "Nothing with “"
+msgstr "未找到包含“"
+
+#: shell/ui/mail.slint:250
+msgid "” in "
+msgstr "”的邮件，搜索范围为 "
+
+#: shell/ui/mail.slint:250
+msgid "New mail shows up here"
+msgstr "新邮件会显示在这里"
+
+#: shell/ui/mail.slint:254
+msgid "Write"
+msgstr "写邮件"
+
+#: shell/ui/mail.slint:288
+msgid "  to "
+msgstr "  收件人 "
+
+#: shell/ui/mail.slint:309
+msgid "Show as web page"
+msgstr "显示为网页"
+
+#: shell/ui/mail.slint:318 shell/ui/screens.slint:139 apps/novagram/src/ui.rs:207
+msgid "Reply"
+msgstr "回复"
+
+#: shell/ui/mail.slint:320
+msgid "Forward"
+msgstr "转发"
+
+#: shell/ui/mail.slint:335
+msgid "      Move to"
+msgstr "      移动到"
+
+#: shell/ui/mail.slint:359
+msgid "Sign out of "
+msgstr "退出登录 "
+
+#: shell/ui/main.slint:45
+msgid "Log"
+msgstr "日志"
+
+#: shell/ui/main.slint:46
+msgid "What the tablet is doing, updated every few seconds"
+msgstr "平板运行状态，每隔几秒更新"
+
+#: shell/ui/main.slint:46
+msgid "What the phone is doing, updated every few seconds"
+msgstr "手机运行状态，每隔几秒更新"
+
+#: shell/ui/main.slint:124 shell/ui/settings.slint:392 shell/ui/splash.slint:74
+msgid "Cheip OS"
+msgstr "Cheip OS"
+
+#: shell/ui/main.slint:774
+msgid "Write an answer"
+msgstr "写回复"
+
+#: shell/ui/main.slint:984
+msgid "Power off"
+msgstr "关机"
+
+#: shell/ui/main.slint:985 shell/ui/screens.slint:2363
+msgid "Restart"
+msgstr "重启"
+
+#: shell/ui/main.slint:986
+msgid "Lock"
+msgstr "锁屏"
+
+#: shell/ui/main.slint:987
+msgid "Screenshot"
+msgstr "截屏"
+
+#: shell/ui/main.slint:1014
+msgid "Restarting"
+msgstr "正在重启"
+
+#: shell/ui/main.slint:1014
+msgid "Powering off"
+msgstr "正在关机"
+
+#: shell/ui/main.slint:1033 shell/ui/screens.slint:2353 shell/ui/settings.slint:368
+msgid "Cheip OS "
+msgstr "Cheip OS "
+
+#: shell/ui/main.slint:1033
+msgid " is ready"
+msgstr " 已就绪"
+
+#: shell/ui/main.slint:1038
+msgid "Restart the tablet to finish the update. Your apps and data stay as they are."
+msgstr "重启平板以完成更新。你的应用和数据将保留。"
+
+#: shell/ui/main.slint:1038
+msgid "Restart the phone to finish the update. Your apps and data stay as they are."
+msgstr "重启手机以完成更新。你的应用和数据将保留。"
+
+#: shell/ui/main.slint:1043
+msgid "Later"
+msgstr "稍后"
+
+#: shell/ui/main.slint:1044 shell/ui/settings.slint:824
+msgid "Restart now"
+msgstr "立即重启"
+
+#: shell/ui/main.slint:1066 shell/ui/screens.slint:964
+msgid "Charging · "
+msgstr "正在充电 · "
+
+#: shell/ui/main.slint:1066 shell/ui/screens.slint:703 shell/ui/screens.slint:964
+msgid "Charging"
+msgstr "正在充电"
+
+#: shell/ui/messages.slint:88
+msgid "Pick a conversation"
+msgstr "选择会话"
+
+#: shell/ui/messages.slint:101 shell/src/controller.rs:139
+msgid "Messages"
+msgstr "信息"
+
+#: shell/ui/messages.slint:131
+msgid "Search conversations"
+msgstr "搜索会话"
+
+#: shell/ui/messages.slint:158 shell/ui/messages.slint:204
+msgid "Start chat"
+msgstr "发起对话"
+
+#: shell/ui/messages.slint:163
+msgid "No conversations yet"
+msgstr "暂无会话"
+
+#: shell/ui/messages.slint:163
+msgid "Tap Start chat to write a message"
+msgstr "点按“发起对话”编写信息"
+
+#: shell/ui/messages.slint:174
+msgid "Read"
+msgstr "已读"
+
+#: shell/ui/messages.slint:175
+msgid "Unread"
+msgstr "未读"
+
+#: shell/ui/messages.slint:197
+msgid "Search your messages"
+msgstr "搜索信息"
+
+#: shell/ui/messages.slint:197
+msgid "No results"
+msgstr "无结果"
+
+#: shell/ui/messages.slint:197
+msgid "Names, numbers and words in texts"
+msgstr "可搜索姓名、号码和短信内容"
+
+#: shell/ui/messages.slint:197
+msgid "Nothing matches "
+msgstr "没有匹配项 "
+
+#: shell/ui/messages.slint:243 apps/novagram/src/tg.rs:1888 shell/src/ctl_comm.rs:100
+msgid "Blocked"
+msgstr "已屏蔽"
+
+#: shell/ui/messages.slint:259
+msgid "To: name or number"
+msgstr "收件人姓名或号码"
+
+#: shell/ui/messages.slint:342
+msgid "No messages yet. Say hello"
+msgstr "暂无信息。打个招呼吧"
+
+#: shell/ui/messages.slint:359
+msgid "Send to "
+msgstr "发送给 "
+
+#: shell/ui/messages.slint:382 shell/ui/phone.slint:327
+msgid "No contacts yet"
+msgstr "暂无联系人"
+
+#: shell/ui/messages.slint:382
+msgid "Type a number in To"
+msgstr "请在收件人栏输入号码"
+
+#: shell/ui/messages.slint:409 shell/ui/phone.slint:378 shell/ui/phone.slint:406
+msgid "Message"
+msgstr "信息"
+
+#: shell/ui/messages.slint:480 shell/ui/messages.slint:510
+msgid "Delete the conversation with "
+msgstr "删除与此人的会话 "
+
+#: shell/ui/messages.slint:485
+msgid "All its messages go. This can't be undone"
+msgstr "会话中的全部信息都将删除，此操作无法撤销"
+
+#: shell/ui/messages.slint:509 apps/novagram/ui/app.slint:1012
+msgid "Delete this message?"
+msgstr "要删除这条信息吗？"
+
+#: shell/ui/messages.slint:509 apps/novagram/ui/app.slint:1012
+msgid " messages?"
+msgstr " 条信息？"
+
+#: shell/ui/messages.slint:510
+msgid " conversations?"
+msgstr " 个会话？"
+
+#: shell/ui/messages.slint:515
+msgid "All their messages go. This can't be undone"
+msgstr "所有会话中的信息都将删除，此操作无法撤销"
+
+#: shell/ui/phone.slint:145 shell/src/controller.rs:138
+msgid "Phone"
+msgstr "电话"
+
+#: shell/ui/phone.slint:145 shell/ui/phone.slint:345
+msgid "Recents"
+msgstr "最近通话"
+
+#: shell/ui/phone.slint:145 shell/ui/phone.slint:346 apps/novagram/ui/app.slint:1064
+msgid "Contacts"
+msgstr "联系人"
+
+#: shell/ui/phone.slint:180
+msgid "Enter a number"
+msgstr "输入号码"
+
+#: shell/ui/phone.slint:250 shell/ui/phone.slint:377 shell/ui/phone.slint:411
+msgid "Call"
+msgstr "拨打"
+
+#: shell/ui/phone.slint:290
+msgid "No calls yet"
+msgstr "暂无通话"
+
+#: shell/ui/phone.slint:290
+msgid "Calls you make and receive show up here"
+msgstr "拨出和接听的电话将显示在这里"
+
+#: shell/ui/phone.slint:327
+msgid "Tap Contact to add one"
+msgstr "点按“联系人”添加"
+
+#: shell/ui/phone.slint:331 apps/novagram/src/tg.rs:360
+msgid "Contact"
+msgstr "联系人"
+
+#: shell/ui/phone.slint:344 shell/ui/phone.slint:691
+msgid "Keypad"
+msgstr "拨号键盘"
+
+#: shell/ui/phone.slint:370
+msgid "Not in your contacts"
+msgstr "不在通讯录中"
+
+#: shell/ui/phone.slint:380
+msgid "Favorite"
+msgstr "收藏"
+
+#: shell/ui/phone.slint:383
+msgid "Edit"
+msgstr "编辑"
+
+#: shell/ui/phone.slint:384
+msgid "Add contact"
+msgstr "添加联系人"
+
+#: shell/ui/phone.slint:386 apps/novagram/ui/app.slint:972
+msgid "Unblock"
+msgstr "取消屏蔽"
+
+#: shell/ui/phone.slint:386 apps/novagram/ui/app.slint:972
+msgid "Block"
+msgstr "屏蔽"
+
+#: shell/ui/phone.slint:423
+msgid "Delete contact"
+msgstr "删除联系人"
+
+#: shell/ui/phone.slint:431
+msgid "Keep"
+msgstr "保留"
+
+#: shell/ui/phone.slint:450
+msgid "New contact"
+msgstr "新建联系人"
+
+#: shell/ui/phone.slint:450
+msgid "Edit contact"
+msgstr "编辑联系人"
+
+#: shell/ui/phone.slint:490
+msgid "Numbers starting with + or 00 keep their own country code"
+msgstr "以 + 或 00 开头的号码将保留原有国家或地区代码"
+
+#: shell/ui/phone.slint:501
+msgid "Kind of number"
+msgstr "号码类型"
+
+#: shell/ui/phone.slint:510
+msgid "Number"
+msgstr "号码"
+
+#: shell/ui/phone.slint:517
+msgid "Remove number"
+msgstr "移除号码"
+
+#: shell/ui/phone.slint:524
+msgid "Add number"
+msgstr "添加号码"
+
+#: shell/ui/phone.slint:532
+msgid "Country code"
+msgstr "国家或地区代码"
+
+#: shell/ui/phone.slint:535
+msgid "Search country or code"
+msgstr "搜索国家、地区或代码"
+
+#: shell/ui/phone.slint:614
+msgid "Incoming call, silent"
+msgstr "来电（静音）"
+
+#: shell/ui/phone.slint:614
+msgid "Incoming call"
+msgstr "来电"
+
+#: shell/ui/phone.slint:615
+msgid "On hold"
+msgstr "已保持"
+
+#: shell/ui/phone.slint:630 shell/ui/phone.slint:636 apps/novagram/ui/app.slint:1334
+msgid "Decline"
+msgstr "拒接"
+
+#: shell/ui/phone.slint:649 shell/ui/phone.slint:655 apps/novagram/ui/app.slint:1335
+msgid "Answer"
+msgstr "接听"
+
+#: shell/ui/phone.slint:690
+msgid "Unmute"
+msgstr "取消静音"
+
+#: shell/ui/phone.slint:690 shell/ui/remote.slint:25 apps/novagram/ui/app.slint:1353
+msgid "Mute"
+msgstr "静音"
+
+#: shell/ui/phone.slint:692 apps/novagram/ui/app.slint:1354
+msgid "Speaker"
+msgstr "免提"
+
+#: shell/ui/phone.slint:693
+msgid "Resume"
+msgstr "继续"
+
+#: shell/ui/phone.slint:693
+msgid "Hold"
+msgstr "保持"
+
+#: shell/ui/phone.slint:703
+msgid "End call"
+msgstr "挂断"
+
+#: shell/ui/phone.slint:711
+msgid "Hide keypad"
+msgstr "隐藏键盘"
+
+#: shell/ui/picker.slint:73
+msgid "No folders in here"
+msgstr "此处没有文件夹"
+
+#: shell/ui/picker.slint:73
+msgid "Nothing in this folder"
+msgstr "此文件夹为空"
+
+#: shell/ui/picker.slint:89
+msgid "Save here"
+msgstr "保存到此处"
+
+#: shell/ui/picker.slint:89
+msgid "Send "
+msgstr "发送 "
+
+#: shell/ui/remote.slint:25
+msgid "Power"
+msgstr "电源"
+
+#: shell/ui/remote.slint:25
+msgid "Volume +"
+msgstr "音量 +"
+
+#: shell/ui/remote.slint:25
+msgid "Volume −"
+msgstr "音量 −"
+
+#: shell/ui/remote.slint:25
+msgid "Channel +"
+msgstr "频道 +"
+
+#: shell/ui/remote.slint:25
+msgid "Channel −"
+msgstr "频道 −"
+
+#: shell/ui/remote.slint:36
+msgid "Find my TV"
+msgstr "查找电视"
+
+#: shell/ui/remote.slint:45
+msgid "Which brand is your TV? The codes of that brand are tried first."
+msgstr "电视是什么品牌？将优先尝试该品牌的遥控码。"
+
+#: shell/ui/remote.slint:53
+msgid "I don't know"
+msgstr "不清楚"
+
+#: shell/ui/remote.slint:53
+msgid "Try the most common codes first"
+msgstr "先尝试最常用的遥控码"
+
+#: shell/ui/remote.slint:67
+msgid "Step {} of 6"
+msgstr "第 {} 步，共 6 步"
+
+#: shell/ui/remote.slint:78
+msgid "Point the top of the phone at the TV. The phone has just sent a code. Did the TV turn on or off?\n\nIf it turned off, turn it on again with its own remote before you answer."
+msgstr "请将手机顶部对准电视。手机刚发送了一个遥控码，电视是否开机或关机？\n\n如果已关机，请先用原遥控器打开电视再回答。"
+
+#: shell/ui/remote.slint:79
+msgid "The phone has just sent this key. Did the TV react (volume, mute or channel)?"
+msgstr "手机已发送按键指令，电视是否响应了音量、静音或频道操作？"
+
+#: shell/ui/remote.slint:84
+msgid "Code {} of {}"
+msgstr "遥控码 {}，共 {} 个"
+
+#: shell/ui/remote.slint:92
+msgid "Yes, it worked"
+msgstr "是，有效"
+
+#: shell/ui/remote.slint:94
+msgid "No, try the next code"
+msgstr "否，试下一个"
+
+#: shell/ui/remote.slint:94
+msgid "No, skip this key"
+msgstr "否，跳过此键"
+
+#: shell/ui/remote.slint:95
+msgid "Send it again"
+msgstr "再次发送"
+
+#: shell/ui/remote.slint:103
+msgid "Found it"
+msgstr "找到了"
+
+#: shell/ui/remote.slint:107
+msgid "These keys work: {}.\nGive your TV a name to keep it."
+msgstr "可用按键为 {}。\n给电视起个名字以保存。"
+
+#: shell/ui/remote.slint:110
+msgid "Name of the TV (Living room)"
+msgstr "电视名称（如客厅）"
+
+#: shell/ui/remote.slint:124
+msgid "No code worked"
+msgstr "没有可用的遥控码"
+
+#: shell/ui/remote.slint:128
+msgid "All the codes we know were tried. Check that the phone points at the TV (the infrared window is on its top edge), that the TV is on, and try again from the brand list."
+msgstr "已试过全部遥控码。请确认电视已开启，手机顶部的红外窗口对准电视，然后从品牌列表重试。"
+
+#: shell/ui/remote.slint:131
+msgid "Start again"
+msgstr "重新开始"
+
+#: shell/ui/remote.slint:203
+msgid "TV remote"
+msgstr "电视遥控器"
+
+#: shell/ui/remote.slint:237
+msgid "Delete this TV"
+msgstr "删除此电视"
+
+#: shell/ui/remote.slint:266 shell/ui/settings.slint:496
+msgid "Volume"
+msgstr "音量"
+
+#: shell/ui/remote.slint:277 apps/novagram/src/tg.rs:1999
+msgid "Channel"
+msgstr "频道"
+
+#: shell/ui/remote.slint:284
+msgid "Choose your TV"
+msgstr "选择电视"
+
+#: shell/ui/screens.slint:147
+msgid "Play"
+msgstr "播放"
+
+#: shell/ui/screens.slint:272
+msgid "They don't match, try again"
+msgstr "两次输入不一致，请重试"
+
+#: shell/ui/screens.slint:272
+msgid "Wrong PIN"
+msgstr "PIN 码错误"
+
+#: shell/ui/screens.slint:272
+msgid "Wrong pattern"
+msgstr "图案错误"
+
+#: shell/ui/screens.slint:273
+msgid "Choose a PIN (4 to 8 digits)"
+msgstr "设置 PIN 码（4 至 8 位数字）"
+
+#: shell/ui/screens.slint:273
+msgid "Draw a pattern (4 dots or more)"
+msgstr "绘制图案（至少连接 4 个点）"
+
+#: shell/ui/screens.slint:273
+msgid "Type it again"
+msgstr "再次输入"
+
+#: shell/ui/screens.slint:273
+msgid "Draw it again"
+msgstr "再次绘制"
+
+#: shell/ui/screens.slint:274
+msgid "Enter your PIN"
+msgstr "输入 PIN 码"
+
+#: shell/ui/screens.slint:274
+msgid "Draw your pattern"
+msgstr "绘制解锁图案"
+
+#: shell/ui/screens.slint:453
+msgid "Detox on"
+msgstr "专注模式已开启"
+
+#: shell/ui/screens.slint:470
+msgid "Unlock to see it"
+msgstr "解锁后查看"
+
+#: shell/ui/screens.slint:504
+msgid "Unlock to open it"
+msgstr "解锁后打开"
+
+#: shell/ui/screens.slint:504
+msgid "Swipe up to unlock"
+msgstr "向上滑动解锁"
+
+#: shell/ui/screens.slint:567 shell/ui/screens.slint:713
+msgid "No events"
+msgstr "暂无日程"
+
+#: shell/ui/screens.slint:568 shell/ui/screens.slint:712
+msgid "Nothing playing"
+msgstr "未在播放"
+
+#: shell/ui/screens.slint:569
+msgid "of "
+msgstr "共 "
+
+#: shell/ui/screens.slint:569
+msgid " MB, Android "
+msgstr " MB，安卓 "
+
+#: shell/ui/screens.slint:703 shell/ui/screens.slint:1526 shell/ui/screens.slint:1587
+msgid "Memory"
+msgstr "内存"
+
+#: shell/ui/screens.slint:703 shell/ui/screens.slint:1525 shell/ui/screens.slint:1588
+msgid "Battery"
+msgstr "电池"
+
+#: shell/ui/screens.slint:704 shell/ui/screens.slint:1527 shell/ui/settings.slint:356
+msgid "Storage"
+msgstr "存储空间"
+
+#: shell/ui/screens.slint:704 shell/ui/screens.slint:1520 shell/ui/screens.slint:1585
+msgid "Weather"
+msgstr "天气"
+
+#: shell/ui/screens.slint:705
+msgid "Playing"
+msgstr "正在播放"
+
+#: shell/ui/screens.slint:705
+msgid "Paused"
+msgstr "已暂停"
+
+#: shell/ui/screens.slint:706 shell/src/controller.rs:143
+msgid "Calendar"
+msgstr "日历"
+
+#: shell/ui/screens.slint:714
+msgid "None set"
+msgstr "未设置"
+
+#: shell/ui/screens.slint:715
+msgid "No notes"
+msgstr "暂无便签"
+
+#: shell/ui/screens.slint:717
+msgid "System "
+msgstr "系统 "
+
+#: shell/ui/screens.slint:964
+msgid "Alarm "
+msgstr "闹钟 "
+
+#: shell/ui/screens.slint:964
+msgid "Battery level not available"
+msgstr "无法获取电量"
+
+#: shell/ui/screens.slint:964
+msgid "% battery"
+msgstr "% 电量"
+
+#: shell/ui/screens.slint:999
+msgid "Widget"
+msgstr "小组件"
+
+#: shell/ui/screens.slint:1012
+msgid "Hold and drag to rearrange"
+msgstr "长按并拖动以排序"
+
+#: shell/ui/screens.slint:1521 shell/ui/screens.slint:1590
+msgid "Now playing"
+msgstr "正在播放"
+
+#: shell/ui/screens.slint:1522 shell/ui/screens.slint:1589
+msgid "Next event"
+msgstr "下个日程"
+
+#: shell/ui/screens.slint:1536
+msgid "Widgets"
+msgstr "小组件"
+
+#: shell/ui/screens.slint:1539
+msgid "Four at most: remove one first"
+msgstr "最多添加四个，请先移除一个"
+
+#: shell/ui/screens.slint:1539
+msgid "Tap + to add, hold to move"
+msgstr "点按 + 添加，长按移动"
+
+#: shell/ui/screens.slint:1551
+msgid "Big clock"
+msgstr "大时钟"
+
+#: shell/ui/screens.slint:1552
+msgid "Clock and three readings"
+msgstr "时钟与三项信息"
+
+#: shell/ui/screens.slint:1556 shell/ui/screens.slint:1568
+msgid "On home"
+msgstr "已在主屏幕"
+
+#: shell/ui/screens.slint:1586
+msgid "Next alarm"
+msgstr "下个闹钟"
+
+#: shell/ui/screens.slint:1597
+msgid "Customize big clock"
+msgstr "自定义大时钟"
+
+#: shell/ui/screens.slint:1608 shell/ui/screens.slint:1696
+msgid "Background"
+msgstr "背景"
+
+#: shell/ui/screens.slint:1609 shell/ui/screens.slint:1697
+msgid "Glass"
+msgstr "玻璃"
+
+#: shell/ui/screens.slint:1610 shell/ui/screens.slint:1698
+msgid "Solid"
+msgstr "纯色"
+
+#: shell/ui/screens.slint:1617 shell/ui/screens.slint:1705
+msgid "Colour"
+msgstr "颜色"
+
+#: shell/ui/screens.slint:1629
+msgid "Clock size"
+msgstr "时钟大小"
+
+#: shell/ui/screens.slint:1636
+msgid "Shows (up to three)"
+msgstr "显示内容（最多三项）"
+
+#: shell/ui/screens.slint:1669
+msgid "Show the description"
+msgstr "显示描述"
+
+#: shell/ui/screens.slint:1670
+msgid "Show the time of the event"
+msgstr "显示日程时间"
+
+#: shell/ui/screens.slint:1671
+msgid "Show the artist"
+msgstr "显示艺人"
+
+#: shell/ui/screens.slint:1672
+msgid "Show system, Android and swap"
+msgstr "显示系统、安卓和交换空间"
+
+#: shell/ui/screens.slint:1672 shell/ui/screens.slint:1673 shell/ui/screens.slint:1674
+msgid "Show the bar"
+msgstr "显示进度条"
+
+#: shell/ui/screens.slint:1685
+msgid "Customize "
+msgstr "自定义 "
+
+#: shell/ui/screens.slint:1716 apps/code/ui/app.slint:560
+msgid "Text size"
+msgstr "文字大小"
+
+#: shell/ui/screens.slint:1723
+msgid "Shows"
+msgstr "显示内容"
+
+#: shell/ui/screens.slint:1774 shell/ui/screens.slint:1790
+msgid "Edit home screen"
+msgstr "编辑主屏幕"
+
+#: shell/ui/screens.slint:1778
+msgid "Delete folder"
+msgstr "删除文件夹"
+
+#: shell/ui/screens.slint:1782
+msgid "Dock is full"
+msgstr "底栏已满"
+
+#: shell/ui/screens.slint:1782
+msgid "Add to dock"
+msgstr "添加到底栏"
+
+#: shell/ui/screens.slint:1786
+msgid "Remove from dock"
+msgstr "从底栏移除"
+
+#: shell/ui/screens.slint:1794 shell/ui/settings.slint:845
+msgid "App info"
+msgstr "应用信息"
+
+#: shell/ui/screens.slint:1798 shell/ui/screens.slint:1836 shell/ui/settings.slint:860
+msgid "Uninstall"
+msgstr "卸载"
+
+#: shell/ui/screens.slint:1825
+msgid "Uninstall "
+msgstr "卸载 "
+
+#: shell/ui/screens.slint:1826
+msgid "The app and all its data are removed from the tablet. You can install it again from the Store."
+msgstr "此应用及其全部数据将从平板中移除。你可以从商店重新安装。"
+
+#: shell/ui/screens.slint:1826
+msgid "The app and all its data are removed from the phone. You can install it again from the Store."
+msgstr "此应用及其全部数据将从手机中移除。你可以从商店重新安装。"
+
+#: shell/ui/screens.slint:1971
+msgid "Let go to put it on the home"
+msgstr "松手即可放到主屏幕"
+
+#: shell/ui/screens.slint:1971
+msgid "Hold an app and drag it out"
+msgstr "长按应用并拖出"
+
+#: shell/ui/screens.slint:2008 shell/src/calendar.rs
+msgid "On"
+msgstr "开启"
+
+#: shell/ui/screens.slint:2008 shell/src/calendar.rs shell/src/ctl_settings.rs:345
+msgid "Off"
+msgstr "关闭"
+
+#: shell/ui/screens.slint:2029
+msgid "Edit tiles"
+msgstr "编辑快捷开关"
+
+#: shell/ui/screens.slint:2031
+msgid "Reset"
+msgstr "重置"
+
+#: shell/ui/screens.slint:2040
+msgid "Hold and drag to move · tap − to remove"
+msgstr "长按拖动以移动，点按 − 移除"
+
+#: shell/ui/screens.slint:2090
+msgid "Add tiles"
+msgstr "添加快捷开关"
+
+#: shell/ui/screens.slint:2093
+msgid "Every tile is in use"
+msgstr "已添加全部快捷开关"
+
+#: shell/ui/screens.slint:2299
+msgid "No notifications"
+msgstr "暂无通知"
+
+#: shell/ui/screens.slint:2299 shell/ui/settings.slint:354 shell/src/ctl_settings.rs:788
+msgid "Notifications"
+msgstr "通知"
+
+#: shell/ui/screens.slint:2302 shell/ui/screens.slint:2738
+msgid "Clear all"
+msgstr "全部清除"
+
+#: shell/ui/screens.slint:2312
+msgid "Timer paused"
+msgstr "计时器已暂停"
+
+#: shell/ui/screens.slint:2325
+msgid "Stopwatch  "
+msgstr "秒表  "
+
+#: shell/ui/screens.slint:2330
+msgid "Next alarm  "
+msgstr "下个闹钟  "
+
+#: shell/ui/screens.slint:2363
+msgid "Check"
+msgstr "检查"
+
+#: shell/ui/screens.slint:2472 shell/ui/screens.slint:2732
+msgid " MB"
+msgstr " MB"
+
+#: shell/ui/screens.slint:2472
+msgid "Killed"
+msgstr "已终止"
+
+#: shell/ui/screens.slint:2472
+msgid "Built in"
+msgstr "内置"
+
+#: shell/ui/screens.slint:2668
+msgid "No recent apps"
+msgstr "暂无最近应用"
+
+#: shell/ui/screens.slint:2685
+msgid " MB freed"
+msgstr " MB 已释放"
+
+#: shell/ui/screens.slint:2685
+msgid " MB used"
+msgstr " MB 已使用"
+
+#: shell/ui/screens.slint:2732
+msgid "Swap "
+msgstr "交换空间 "
+
+#: shell/ui/settings.slint:297
+msgid "Pick a setting on the left"
+msgstr "请在左侧选择设置项"
+
+#: shell/ui/settings.slint:324
+msgid "Search settings"
+msgstr "搜索设置"
+
+#: shell/ui/settings.slint:342
+msgid "No settings match \""
+msgstr "没有匹配的设置 \""
+
+#: shell/ui/settings.slint:350
+msgid "Network & internet"
+msgstr "网络和互联网"
+
+#: shell/ui/settings.slint:350
+msgid "No Wi-Fi hardware found"
+msgstr "未检测到 Wi-Fi 硬件"
+
+#: shell/ui/settings.slint:350
+msgid "Wi-Fi, mobile data"
+msgstr "Wi-Fi、移动数据"
+
+#: shell/ui/settings.slint:350 shell/src/ctl_settings.rs:646
+msgid "Wi-Fi off"
+msgstr "Wi-Fi 已关闭"
+
+#: shell/ui/settings.slint:351
+msgid "Connected devices"
+msgstr "已连接的设备"
+
+#: shell/ui/settings.slint:351
+msgid "Bluetooth, USB file transfer"
+msgstr "蓝牙、USB 文件传输"
+
+#: shell/ui/settings.slint:353
+msgid "Recent apps, all apps, Android"
+msgstr "最近使用的应用、全部应用、安卓"
+
+#: shell/ui/settings.slint:354 shell/src/controller.rs:318 shell/src/ctl_settings.rs:725
+msgid "Do Not Disturb"
+msgstr "勿扰模式"
+
+#: shell/ui/settings.slint:355
+msgid "Level not available"
+msgstr "无法获取电量"
+
+#: shell/ui/settings.slint:355
+msgid " · Charging"
+msgstr " · 正在充电"
+
+#: shell/ui/settings.slint:356
+msgid " used of "
+msgstr " 已用，共 "
+
+#: shell/ui/settings.slint:358 shell/ui/settings.slint:475
+msgid "Sound & vibration"
+msgstr "声音和振动"
+
+#: shell/ui/settings.slint:358 shell/ui/settings.slint:480
+msgid "Ring"
+msgstr "响铃"
+
+#: shell/ui/settings.slint:358 shell/ui/settings.slint:480 shell/ui/settings.slint:500
+msgid "Vibrate"
+msgstr "振动"
+
+#: shell/ui/settings.slint:358 shell/ui/settings.slint:480 shell/ui/settings.slint:500
+msgid "Silent"
+msgstr "静音"
+
+#: shell/ui/settings.slint:358
+msgid " · Volume "
+msgstr " · 音量 "
+
+#: shell/ui/settings.slint:359 shell/ui/settings.slint:553 shell/src/ctl_settings.rs:741
+msgid "Display & touch"
+msgstr "显示和触控"
+
+#: shell/ui/settings.slint:359
+msgid "Brightness, navigation, screen timeout"
+msgstr "亮度、导航、屏幕超时"
+
+#: shell/ui/settings.slint:360 shell/ui/settings.slint:893
+msgid "Wallpaper & home"
+msgstr "壁纸和主屏幕"
+
+#: shell/ui/settings.slint:360
+msgid "Style, app names, widget, icons"
+msgstr "风格、应用名称、小组件、图标"
+
+#: shell/ui/settings.slint:361 shell/src/ctl_settings.rs:770
+msgid "Accessibility"
+msgstr "无障碍"
+
+#: shell/ui/settings.slint:361 shell/src/ctl_settings.rs:771
+msgid "Remove animations"
+msgstr "移除动画"
+
+#: shell/ui/settings.slint:363
+msgid "Security & lock screen"
+msgstr "安全和锁屏"
+
+#: shell/ui/settings.slint:363
+msgid "PIN, pattern, lock screen shortcuts"
+msgstr "PIN 码、图案、锁屏快捷方式"
+
+#: shell/ui/settings.slint:364 apps/novagram/src/tg.rs:362 shell/src/controller.rs:330
+msgid "Location"
+msgstr "位置"
+
+#: shell/ui/settings.slint:364
+msgid "GPS"
+msgstr "GPS"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:755 shell/ui/settings.slint:761
+msgid "Android apps"
+msgstr "安卓应用"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Downloading"
+msgstr "正在下载"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Setting up"
+msgstr "正在设置"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Starting"
+msgstr "正在启动"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Running"
+msgstr "运行中"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Suspended"
+msgstr "已挂起"
+
+#: shell/ui/settings.slint:366 shell/ui/settings.slint:773
+msgid "Not set up"
+msgstr "未设置"
+
+#: shell/ui/settings.slint:367 shell/src/calendar.rs shell/src/ctl_settings.rs:930
+msgid "System"
+msgstr "系统"
+
+#: shell/ui/settings.slint:367
+msgid "Languages, time, reset"
+msgstr "语言、时间、重置"
+
+#: shell/ui/settings.slint:368 shell/ui/settings.slint:808 shell/src/ctl_settings.rs:804
+msgid "System update"
+msgstr "系统更新"
+
+#: shell/ui/settings.slint:368
+msgid "Update available: "
+msgstr "有可用更新 "
+
+#: shell/ui/settings.slint:369
+msgid "About tablet"
+msgstr "关于平板"
+
+#: shell/ui/settings.slint:369 shell/src/ctl_settings.rs:920 shell/src/system.rs:1721
+msgid "About phone"
+msgstr "关于手机"
+
+#: shell/ui/settings.slint:371
+msgid "Try it (demo only)"
+msgstr "试用（仅演示）"
+
+#: shell/ui/settings.slint:372
+msgid "Simulate incoming call"
+msgstr "模拟来电"
+
+#: shell/ui/settings.slint:372
+msgid "Rings in 2 seconds"
+msgstr "2 秒后响铃"
+
+#: shell/ui/settings.slint:373
+msgid "Simulate new message"
+msgstr "模拟新信息"
+
+#: shell/ui/settings.slint:373
+msgid "Arrives in 2 seconds"
+msgstr "2 秒后收到"
+
+#: shell/ui/settings.slint:374
+msgid "Show volume panel"
+msgstr "显示音量面板"
+
+#: shell/ui/settings.slint:374
+msgid "Like pressing a volume key"
+msgstr "效果与按下音量键相同"
+
+#: shell/ui/settings.slint:416 shell/src/controller.rs:316 shell/src/ctl_settings.rs:646
+msgid "Internet"
+msgstr "互联网"
+
+#: shell/ui/settings.slint:420
+msgid "Use Wi-Fi"
+msgstr "使用 Wi-Fi"
+
+#: shell/ui/settings.slint:428
+msgid "Wi-Fi is off"
+msgstr "Wi-Fi 已关闭"
+
+#: shell/ui/settings.slint:428
+msgid "Looking for networks"
+msgstr "正在查找网络"
+
+#: shell/ui/settings.slint:429
+msgid "Available networks"
+msgstr "可用网络"
+
+#: shell/ui/settings.slint:450
+msgid "Connected"
+msgstr "已连接"
+
+#: shell/ui/settings.slint:466
+msgid "Connect"
+msgstr "连接"
+
+#: shell/ui/settings.slint:499
+msgid "Ring and notifications"
+msgstr "铃声和通知"
+
+#: shell/ui/settings.slint:505
+msgid "Music, videos and apps"
+msgstr "音乐、视频和应用"
+
+#: shell/ui/settings.slint:511
+msgid "Alarms and timers"
+msgstr "闹钟和计时器"
+
+#: shell/ui/settings.slint:515
+msgid "Alarm sound"
+msgstr "闹钟声音"
+
+#: shell/ui/settings.slint:516
+msgid "Sunrise"
+msgstr "日出"
+
+#: shell/ui/settings.slint:516
+msgid "Bells"
+msgstr "钟声"
+
+#: shell/ui/settings.slint:516
+msgid "Wake up"
+msgstr "唤醒"
+
+#: shell/ui/settings.slint:521
+msgid "Phone ringtone"
+msgstr "电话铃声"
+
+#: shell/ui/settings.slint:522
+msgid "Lakeside"
+msgstr "湖畔"
+
+#: shell/ui/settings.slint:522
+msgid "Overtake"
+msgstr "超越"
+
+#: shell/ui/settings.slint:522
+msgid "Lumen"
+msgstr "微光"
+
+#: shell/ui/settings.slint:527
+msgid "Notification sound"
+msgstr "通知声音"
+
+#: shell/ui/settings.slint:528
+msgid "Pop"
+msgstr "气泡"
+
+#: shell/ui/settings.slint:528
+msgid "Chime"
+msgstr "风铃"
+
+#: shell/ui/settings.slint:528
+msgid "Drop"
+msgstr "水滴"
+
+#: shell/ui/settings.slint:534
+msgid "Vibrate when ringing"
+msgstr "响铃时振动"
+
+#: shell/ui/settings.slint:534
+msgid "Also vibrate for calls"
+msgstr "来电时同时振动"
+
+#: shell/ui/settings.slint:535
+msgid "Charging sound"
+msgstr "充电提示音"
+
+#: shell/ui/settings.slint:535
+msgid "When you plug in the charger"
+msgstr "接入充电器时播放"
+
+#: shell/ui/settings.slint:536
+msgid "Low battery alert"
+msgstr "低电量提醒"
+
+#: shell/ui/settings.slint:536
+msgid "A sound with the low battery warning"
+msgstr "低电量警告时播放提示音"
+
+#: shell/ui/settings.slint:537
+msgid "Screen lock sound"
+msgstr "锁屏提示音"
+
+#: shell/ui/settings.slint:537
+msgid "Power key on and off"
+msgstr "按电源键锁屏和亮屏时播放"
+
+#: shell/ui/settings.slint:538
+msgid "Touch vibration"
+msgstr "触摸振动"
+
+#: shell/ui/settings.slint:538
+msgid "A light buzz on buttons and switches"
+msgstr "点按按钮和开关时轻微振动"
+
+#: shell/ui/settings.slint:544 shell/src/ctl_settings.rs:802
+msgid "Keyboard"
+msgstr "键盘"
+
+#: shell/ui/settings.slint:545
+msgid "Typing"
+msgstr "输入"
+
+#: shell/ui/settings.slint:546
+msgid "Vibrate on keypress"
+msgstr "按键振动"
+
+#: shell/ui/settings.slint:546
+msgid "A light tick on every key"
+msgstr "每次按键时轻微振动"
+
+#: shell/ui/settings.slint:547
+msgid "Popup on keypress"
+msgstr "按键弹窗"
+
+#: shell/ui/settings.slint:547
+msgid "Show the letter above your finger"
+msgstr "在手指上方显示字母"
+
+#: shell/ui/settings.slint:554 shell/src/ctl_settings.rs:742
+msgid "Brightness"
+msgstr "亮度"
+
+#: shell/ui/settings.slint:559 shell/src/controller.rs:325 shell/src/ctl_settings.rs:743
+msgid "Adaptive brightness"
+msgstr "自动亮度"
+
+#: shell/ui/settings.slint:559 shell/src/ctl_settings.rs:743
+msgid "Follows the light around you"
+msgstr "根据环境光线调整"
+
+#: shell/ui/settings.slint:559 shell/src/ctl_settings.rs:743
+msgid "Bright by day, dim at night"
+msgstr "白天调亮，夜间调暗"
+
+#: shell/ui/settings.slint:560
+msgid "Rotation"
+msgstr "屏幕旋转"
+
+#: shell/ui/settings.slint:562 shell/src/ctl_settings.rs:744 shell/src/ctl_settings.rs:744
+msgid "Auto-rotate screen"
+msgstr "自动旋转屏幕"
+
+#: shell/ui/settings.slint:564
+msgid "Apps turn with the tablet, the home stays upright"
+msgstr "应用随平板旋转，主屏幕保持竖屏"
+
+#: shell/ui/settings.slint:564 shell/src/ctl_settings.rs:744 shell/src/ctl_settings.rs:744
+msgid "Apps turn with the phone, the home stays upright"
+msgstr "应用随手机旋转，主屏幕保持竖屏"
+
+#: shell/ui/settings.slint:564 shell/src/ctl_settings.rs:744
+msgid "Needs a sensor driver"
+msgstr "需要传感器驱动"
+
+#: shell/ui/settings.slint:567 shell/ui/settings.slint:568 shell/src/controller.rs:323
+msgid "Night Light"
+msgstr "夜间护眼"
+
+#: shell/ui/settings.slint:568
+msgid "Tints the screen amber, easier on the eyes"
+msgstr "将屏幕调为暖色，减轻眼睛疲劳"
+
+#: shell/ui/settings.slint:569
+msgid "Night Light settings"
+msgstr "夜间护眼设置"
+
+#: shell/ui/settings.slint:569
+msgid "Intensity and schedule"
+msgstr "强度和定时"
+
+#: shell/ui/settings.slint:570 shell/src/ctl_settings.rs:746 shell/src/ctl_settings.rs:878
+msgid "System navigation"
+msgstr "系统导航"
+
+#: shell/ui/settings.slint:571 shell/src/ctl_settings.rs:879
+msgid "3-button navigation"
+msgstr "三键导航"
+
+#: shell/ui/settings.slint:572 shell/src/ctl_settings.rs:880
+msgid "Gesture navigation"
+msgstr "手势导航"
+
+#: shell/ui/settings.slint:574 shell/src/ctl_settings.rs:884
+msgid "Hardware keys"
+msgstr "实体按键"
+
+#: shell/ui/settings.slint:575 shell/src/ctl_settings.rs:747 shell/src/ctl_settings.rs:801
+msgid "Gestures"
+msgstr "手势"
+
+#: shell/ui/settings.slint:575 shell/src/ctl_settings.rs:747
+msgid "What pressing power twice opens"
+msgstr "双击电源键打开的功能"
+
+#: shell/ui/settings.slint:576
+msgid "Display size"
+msgstr "显示大小"
+
+#: shell/ui/settings.slint:578 shell/ui/settings.slint:1022 shell/src/ctl_settings.rs:750
+msgid "Small"
+msgstr "小"
+
+#: shell/ui/settings.slint:578 shell/src/ctl_settings.rs:750
+msgid "Default"
+msgstr "默认"
+
+#: shell/ui/settings.slint:578 shell/ui/settings.slint:1022 shell/src/ctl_settings.rs:750
+msgid "Large"
+msgstr "大"
+
+#: shell/ui/settings.slint:583 shell/src/ctl_settings.rs:753
+msgid "Screen timeout"
+msgstr "屏幕超时"
+
+#: shell/ui/settings.slint:584
+msgid "15 seconds"
+msgstr "15 秒"
+
+#: shell/ui/settings.slint:584
+msgid "30 seconds"
+msgstr "30 秒"
+
+#: shell/ui/settings.slint:584
+msgid "1 minute"
+msgstr "1 分钟"
+
+#: shell/ui/settings.slint:584
+msgid "2 minutes"
+msgstr "2 分钟"
+
+#: shell/ui/settings.slint:584
+msgid "5 minutes"
+msgstr "5 分钟"
+
+#: shell/ui/settings.slint:584 shell/ui/settings.slint:665
+msgid "Never"
+msgstr "永不"
+
+#: shell/ui/settings.slint:589 shell/src/ctl_settings.rs:754
+msgid "Frame rate"
+msgstr "帧率"
+
+#: shell/ui/settings.slint:616 shell/src/ctl_settings.rs:819
+msgid "Battery Saver on"
+msgstr "省电模式已开启"
+
+#: shell/ui/settings.slint:616
+msgid "On battery"
+msgstr "正在使用电池"
+
+#: shell/ui/settings.slint:628
+msgid "Since last charge"
+msgstr "自上次充电以来"
+
+#: shell/ui/settings.slint:637
+msgid "Use the tablet on battery for a while to see the apps here"
+msgstr "拔下充电器使用一段时间后，这里将显示平板上的应用"
+
+#: shell/ui/settings.slint:637
+msgid "Use the phone on battery for a while to see the apps here"
+msgstr "拔下充电器使用一段时间后，这里将显示手机上的应用"
+
+#: shell/ui/settings.slint:654 shell/ui/settings.slint:656 shell/src/controller.rs:322
+msgid "Battery Saver"
+msgstr "省电模式"
+
+#: shell/ui/settings.slint:657
+msgid "slower graphics"
+msgstr "降低图形性能"
+
+#: shell/ui/settings.slint:662
+msgid "Turn on automatically"
+msgstr "自动开启"
+
+#: shell/ui/settings.slint:665
+msgid "At "
+msgstr "电量降至 "
+
+#: shell/ui/settings.slint:665
+msgid "%, off again on the charger"
+msgstr "% 时开启，充电时关闭"
+
+#: shell/ui/settings.slint:674
+msgid "Alerts"
+msgstr "提醒"
+
+#: shell/ui/settings.slint:677
+msgid "Low battery warning"
+msgstr "低电量警告"
+
+#: shell/ui/settings.slint:680
+msgid "A notification at "
+msgstr "发送通知的电量阈值 "
+
+#: shell/ui/settings.slint:689
+msgid "Standby"
+msgstr "待机"
+
+#: shell/ui/settings.slint:691
+msgid "Close apps in standby"
+msgstr "待机时关闭应用"
+
+#: shell/ui/settings.slint:692
+msgid "A minute after the screen goes off"
+msgstr "屏幕关闭一分钟后"
+
+#: shell/ui/settings.slint:697
+msgid "Keep running"
+msgstr "保持运行"
+
+#: shell/ui/settings.slint:705
+msgid "Battery health"
+msgstr "电池健康"
+
+#: shell/ui/settings.slint:706
+msgid "Health"
+msgstr "健康状况"
+
+#: shell/ui/settings.slint:707
+msgid "Charge cycles"
+msgstr "充电循环次数"
+
+#: shell/ui/settings.slint:723
+msgid "used of "
+msgstr "已用，共 "
+
+#: shell/ui/settings.slint:740
+msgid "What uses the space"
+msgstr "空间占用详情"
+
+#: shell/ui/settings.slint:746
+msgid "Measuring apps and files"
+msgstr "正在统计应用和文件大小"
+
+#: shell/ui/settings.slint:754
+msgid "Memory (RAM)"
+msgstr "运行内存（RAM）"
+
+#: shell/ui/settings.slint:754
+msgid "{} of {} MB in use"
+msgstr "已用 {} MB，共 {} MB"
+
+#: shell/ui/settings.slint:773
+msgid "Suspending"
+msgstr "正在挂起"
+
+#: shell/ui/settings.slint:773
+msgid "Set up failed"
+msgstr "设置失败"
+
+#: shell/ui/settings.slint:790
+msgid "Please wait…"
+msgstr "请稍候…"
+
+#: shell/ui/settings.slint:790
+msgid "Set up"
+msgstr "设置"
+
+#: shell/ui/settings.slint:790
+msgid "Suspend"
+msgstr "挂起"
+
+#: shell/ui/settings.slint:790 apps/maps/ui/app.slint:444
+msgid "Start"
+msgstr "启动"
+
+#: shell/ui/settings.slint:798
+msgid "Ready at start"
+msgstr "开机预加载"
+
+#: shell/ui/settings.slint:799
+msgid "Android starts by itself after the tablet turns on, then sleeps. The first Android app opens in seconds instead of about a minute, but Android keeps memory busy"
+msgstr "平板开机后自动启动安卓并休眠。首次打开安卓应用只需几秒，无需等待约一分钟，但安卓会持续占用内存。"
+
+#: shell/ui/settings.slint:799
+msgid "Android starts by itself after the phone turns on, then sleeps. The first Android app opens in seconds instead of about a minute, but Android keeps memory busy"
+msgstr "手机开机后自动启动安卓并休眠。首次打开安卓应用只需几秒，无需等待约一分钟，但安卓会持续占用内存。"
+
+#: shell/ui/settings.slint:821 shell/ui/settings.slint:822 apps/code/src/ui.rs:943
+msgid "Checking…"
+msgstr "正在检查…"
+
+#: shell/ui/settings.slint:824
+msgid "Download and install"
+msgstr "下载并安装"
+
+#: shell/ui/settings.slint:824
+msgid "Check for update"
+msgstr "检查更新"
+
+#: shell/ui/settings.slint:862
+msgid "Managed by Android"
+msgstr "由安卓管理"
+
+#: shell/ui/settings.slint:862
+msgid "Installed from the Linux repositories"
+msgstr "从 Linux 软件仓库安装"
+
+#: shell/ui/settings.slint:862
+msgid "Part of Cheip OS"
+msgstr "Cheip OS 系统组件"
+
+#: shell/ui/settings.slint:863
+msgid "Version"
+msgstr "版本"
+
+#: shell/ui/settings.slint:863
+msgid "From Android"
+msgstr "来自安卓"
+
+#: shell/ui/settings.slint:863
+msgid "Updated with the system"
+msgstr "随系统更新"
+
+#: shell/ui/settings.slint:866 shell/ui/store.slint:138
+msgid "Permissions"
+msgstr "权限"
+
+#: shell/ui/settings.slint:1015
+msgid "Home screen"
+msgstr "主屏幕"
+
+#: shell/ui/settings.slint:1016
+msgid "App names"
+msgstr "应用名称"
+
+#: shell/ui/settings.slint:1016
+msgid "Show the name under each app"
+msgstr "在每个应用下方显示名称"
+
+#: shell/ui/settings.slint:1017
+msgid "Home widgets"
+msgstr "主屏幕小组件"
+
+#: shell/ui/settings.slint:1017
+msgid "Hold an empty spot on the home to add or move them"
+msgstr "长按主屏幕空白处添加或移动小组件"
+
+#: shell/ui/settings.slint:1020 shell/ui/settings.slint:1021 shell/src/ctl_settings.rs:755
+msgid "Home grid"
+msgstr "主屏幕网格"
+
+#: shell/ui/settings.slint:1020
+msgid " (columns x rows)"
+msgstr " （列 × 行）"
+
+#: shell/ui/settings.slint:1020 shell/ui/settings.slint:1021
+msgid " columns"
+msgstr " 列"
+
+#: shell/ui/settings.slint:1021 shell/src/calendar.rs
+msgid "As many columns as fit"
+msgstr "自动排列列数"
+
+#: shell/ui/settings.slint:1021
+msgid ", next to the big clock"
+msgstr "，位于大时钟旁"
+
+#: shell/ui/settings.slint:1022 shell/src/ctl_settings.rs:756
+msgid "Icon size"
+msgstr "图标大小"
+
+#: shell/ui/settings.slint:1022
+msgid "Normal"
+msgstr "标准"
+
+#: shell/ui/settings.slint:1023
+msgid "Wallpaper"
+msgstr "壁纸"
+
+#: shell/ui/settings.slint:1036
+msgid "Color palette"
+msgstr "调色板"
+
+#: shell/ui/settings.slint:1057
+msgid "Color style"
+msgstr "配色风格"
+
+#: shell/ui/settings.slint:1058
+msgid "Tonal"
+msgstr "柔和"
+
+#: shell/ui/settings.slint:1058
+msgid "Vibrant"
+msgstr "鲜艳"
+
+#: shell/ui/settings.slint:1058
+msgid "Expressive"
+msgstr "个性"
+
+#: shell/ui/settings.slint:1058
+msgid "Neutral"
+msgstr "中性"
+
+#: shell/ui/settings.slint:1058
+msgid "Mono"
+msgstr "单色"
+
+#: shell/ui/settings.slint:1063
+msgid "AMOLED black"
+msgstr "AMOLED 纯黑"
+
+#: shell/ui/settings.slint:1063
+msgid "Black everywhere, wallpaper included, with Lumia colours"
+msgstr "全局纯黑背景，搭配 Lumia 主题色，壁纸也设为黑色"
+
+#: shell/ui/settings.slint:1067
+msgid "Theme"
+msgstr "主题"
+
+#: shell/ui/settings.slint:1068
+msgid "Dark"
+msgstr "深色"
+
+#: shell/ui/settings.slint:1068
+msgid "Light"
+msgstr "浅色"
+
+#: shell/ui/settings.slint:1068
+msgid "Auto"
+msgstr "自动"
+
+#: shell/ui/settings.slint:1069
+msgid "Icon shape"
+msgstr "图标形状"
+
+#: shell/ui/settings.slint:1085
+msgid "Icon pack"
+msgstr "图标包"
+
+#: shell/ui/settings.slint:1086
+msgid "Themed"
+msgstr "主题图标"
+
+#: shell/ui/settings.slint:1086
+msgid "Icons follow your wallpaper colors"
+msgstr "图标配色跟随壁纸"
+
+#: shell/ui/settings.slint:1086
+msgid "Colorful"
+msgstr "彩色"
+
+#: shell/ui/settings.slint:1086
+msgid "Each app with its own color"
+msgstr "保留各应用的原有颜色"
+
+#: shell/ui/settings.slint:1086
+msgid "Monochrome"
+msgstr "黑白"
+
+#: shell/ui/settings.slint:1086
+msgid "Neutral icons, no color"
+msgstr "无彩色的中性图标"
+
+#: shell/ui/settings.slint:1086
+msgid "Outline"
+msgstr "轮廓"
+
+#: shell/ui/settings.slint:1086
+msgid "Thin outline, transparent"
+msgstr "细线轮廓，透明背景"
+
+#: shell/ui/settings.slint:1123
+msgid "Keep running in standby"
+msgstr "待机时保持运行"
+
+#: shell/ui/settings.slint:1124
+msgid "The others close a minute after the screen goes off"
+msgstr "其他应用会在熄屏一分钟后关闭"
+
+#: shell/ui/settings.slint:1137
+msgid "  ·  always"
+msgstr "  ·  始终"
+
+#: shell/ui/settings.slint:1222
+msgid "Changing language…"
+msgstr "正在切换语言…"
+
+#: shell/ui/setup.slint:96
+msgid "Welcome to Cheip OS"
+msgstr "欢迎使用 Cheip OS"
+
+#: shell/ui/setup.slint:102
+msgid "Let's set your time zone, the date and the time. It takes ten seconds."
+msgstr "只需十秒即可设置时区、日期和时间。"
+
+#: shell/ui/setup.slint:106
+msgid "Get started"
+msgstr "开始使用"
+
+#: shell/ui/setup.slint:114
+msgid "The clock follows it, summer time included."
+msgstr "时钟会根据时区自动调整，包括夏令时。"
+
+#: shell/ui/setup.slint:129 shell/ui/setup.slint:198 shell/ui/setup.slint:213
+msgid "Back"
+msgstr "返回"
+
+#: shell/ui/setup.slint:130 shell/ui/setup.slint:199 apps/novagram/ui/app.slint:367
+msgid "Next"
+msgstr "下一步"
+
+#: shell/ui/setup.slint:137
+msgid "Date"
+msgstr "日期"
+
+#: shell/ui/setup.slint:237
+msgid "Getting things ready"
+msgstr "正在准备"
+
+#: shell/ui/setup.slint:242
+msgid "Your home is almost here"
+msgstr "即将进入主屏幕"
+
+#: shell/ui/share.slint:20 shell/ui/webchrome.slint:273 apps/maps/ui/app.slint:417
+msgid "Share"
+msgstr "分享"
+
+#: shell/ui/sim.slint:24
+msgid "Enter SIM PIN"
+msgstr "输入 SIM 卡 PIN 码"
+
+#: shell/ui/sim.slint:24
+msgid "Enter the PUK"
+msgstr "输入 PUK 码"
+
+#: shell/ui/sim.slint:24
+msgid "Choose a new SIM PIN"
+msgstr "设置新的 SIM 卡 PIN 码"
+
+#: shell/ui/sim.slint:29
+msgid "Checking..."
+msgstr "正在检查…"
+
+#: shell/ui/sim.slint:30
+msgid "Wrong code, "
+msgstr "代码错误，还剩 "
+
+#: shell/ui/sim.slint:30 shell/ui/sim.slint:31
+msgid " try left"
+msgstr " 次机会"
+
+#: shell/ui/sim.slint:30 shell/ui/sim.slint:31
+msgid " tries left"
+msgstr " 次机会"
+
+#: shell/ui/sim.slint:30
+msgid "Wrong code"
+msgstr "代码错误"
+
+#: shell/ui/sim.slint:32
+msgid "The SIM is locked. The PUK is on the card it came in"
+msgstr "SIM 卡已锁定。请查看随卡附带的卡托上的 PUK 码"
+
+#: shell/ui/sim.slint:75
+msgid "Skip"
+msgstr "跳过"
+
+#: shell/ui/store.slint:142 shell/src/controller.rs:141
+msgid "Camera"
+msgstr "相机"
+
+#: shell/ui/store.slint:145
+msgid "Microphone"
+msgstr "麦克风"
+
+#: shell/ui/store.slint:148
+msgid "Off until you allow them. A change counts the next time the app starts"
+msgstr "授权前默认关闭。更改将在下次启动应用时生效"
+
+#: shell/ui/store.slint:149
+msgid "About this app"
+msgstr "关于此应用"
+
+#: shell/ui/store.slint:166 shell/ui/store.slint:215
+msgid "Updates"
+msgstr "更新"
+
+#: shell/ui/store.slint:169
+msgid "All your apps are up to date"
+msgstr "所有应用均为最新版本"
+
+#: shell/ui/store.slint:169
+msgid "1 app can be updated"
+msgstr "1 个应用可更新"
+
+#: shell/ui/store.slint:169
+msgid " apps can be updated"
+msgstr " 个应用可更新"
+
+#: shell/ui/store.slint:173
+msgid "Update all"
+msgstr "全部更新"
+
+#: shell/ui/store.slint:179
+msgid "Up to date"
+msgstr "已是最新版本"
+
+#: shell/ui/store.slint:180
+msgid "Cheip OS checks for app updates every few hours"
+msgstr "Cheip OS 每隔几小时检查一次应用更新"
+
+#: shell/ui/store.slint:198 shell/src/controller.rs:148
+msgid "Store"
+msgstr "商店"
+
+#: shell/ui/store.slint:215
+msgid "Updates ("
+msgstr "更新 ("
+
+#: shell/ui/store.slint:241
+msgid "Search apps"
+msgstr "搜索应用"
+
+#: shell/ui/store.slint:277
+msgid "No apps yet"
+msgstr "暂无应用"
+
+#: shell/ui/store.slint:278
+msgid "Connect to Wi-Fi and open the Store again"
+msgstr "请连接 Wi-Fi 并重新打开商店"
+
+#: shell/ui/store.slint:287
+msgid "Nothing found"
+msgstr "未找到内容"
+
+#: shell/ui/store.slint:288
+msgid "Try another name or a category"
+msgstr "请尝试其他名称或类别"
+
+#: shell/ui/store.slint:318
+msgid "1 update available"
+msgstr "有 1 项更新"
+
+#: shell/ui/store.slint:318
+msgid " updates available"
+msgstr " 项可用更新"
+
+#: shell/ui/store.slint:323
+msgid " and "
+msgstr " 和 "
+
+#: shell/ui/weather.slint:82
+msgid "Humidity"
+msgstr "湿度"
+
+#: shell/ui/weather.slint:82
+msgid "Wind"
+msgstr "风力"
+
+#: shell/ui/weather.slint:82
+msgid "Sun"
+msgstr "日照"
+
+#: shell/ui/weather.slint:91
+msgid "Next hours"
+msgstr "未来几小时"
+
+#: shell/ui/weather.slint:109
+msgid "This week"
+msgstr "本周"
+
+#: shell/ui/weather.slint:130
+msgid "Data: open-meteo.com"
+msgstr "数据来自 open-meteo.com"
+
+#: shell/ui/weather.slint:146
+msgid "City or town"
+msgstr "城市或城镇"
+
+#: shell/ui/weather.slint:156
+msgid "Finding where you are…"
+msgstr "正在定位…"
+
+#: shell/ui/weather.slint:156
+msgid "Use my location"
+msgstr "使用我的位置"
+
+#: shell/ui/weather.slint:157
+msgid "Outside or near a window it takes less"
+msgstr "在户外或窗边定位更快"
+
+#: shell/ui/weather.slint:157
+msgid "With the GPS"
+msgstr "使用 GPS"
+
+#: shell/ui/weather.slint:166
+msgid "   Your places"
+msgstr "   我的地点"
+
+#: shell/ui/weather.slint:196 apps/maps/ui/app.slint:542
+msgid "Turn on location?"
+msgstr "开启定位吗？"
+
+#: shell/ui/weather.slint:197
+msgid "Weather uses the GPS to find where you are. You can turn it off again from the quick settings."
+msgstr "天气通过 GPS 获取你的位置。你可以随时在快捷设置中关闭定位。"
+
+#: shell/ui/weather.slint:198 apps/maps/ui/app.slint:544
+msgid "Turn on"
+msgstr "开启"
+
+#: shell/ui/webchrome.slint:38 shell/ui/webchrome.slint:107
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: shell/ui/webchrome.slint:38 shell/ui/webchrome.slint:107 shell/ui/webchrome.slint:136
+msgid "Search or type an address"
+msgstr "搜索或输入地址"
+
+#: shell/ui/webchrome.slint:183
+msgid "1 tab"
+msgstr "1 个标签页"
+
+#: shell/ui/webchrome.slint:267
+msgid "Lite"
+msgstr "精简模式"
+
+#: shell/ui/webchrome.slint:268
+msgid "No ads, no trackers, faster pages"
+msgstr "拦截广告和跟踪器，加快网页加载"
+
+#: shell/ui/webchrome.slint:272
+msgid "Remove bookmark"
+msgstr "移除书签"
+
+#: shell/ui/webchrome.slint:272
+msgid "Add to bookmarks"
+msgstr "添加书签"
+
+#: shell/ui/webchrome.slint:274 shell/ui/webchrome.slint:294
+msgid "Add to home screen"
+msgstr "添加到主屏幕"
+
+#: shell/ui/webchrome.slint:275
+msgid "Start page"
+msgstr "起始页"
+
+#: shell/ui/webchrome.slint:276
+msgid "Tabs"
+msgstr "标签页"
+
+#: shell/ui/webchrome.slint:296
+msgid "Icon"
+msgstr "图标"
+
+#: shell/ui/webchrome.slint:304
+msgid "Site"
+msgstr "网站"
+
+#: apps/novagram/ui/app.slint:345 apps/novagram/ui/app.slint:1281 shell/src/controller.rs:156
+msgid "Novagram"
+msgstr "Novagram"
+
+#: apps/novagram/ui/app.slint:347
+msgid "To get started you need API credentials. Go to my.telegram.org, sign in, create an application and paste your api_id and api_hash here."
+msgstr "首次使用需要 API 凭据。请登录 my.telegram.org，创建应用并在此粘贴 api_id 和 api_hash。"
+
+#: apps/novagram/ui/app.slint:348
+msgid "Enter your phone number to receive the code."
+msgstr "输入手机号以接收验证码。"
+
+#: apps/novagram/ui/app.slint:349
+msgid "Check the Telegram app or your SMS. Sent to "
+msgstr "请查看 Telegram 应用或短信。验证码已发送至 "
+
+#: apps/novagram/ui/app.slint:350
+msgid "Enter your 2FA password."
+msgstr "请输入两步验证密码。"
+
+#: apps/novagram/ui/app.slint:350
+msgid " Hint: "
+msgstr " 提示 "
+
+#: apps/novagram/ui/app.slint:351
+msgid "Connecting."
+msgstr "正在连接。"
+
+#: apps/novagram/ui/app.slint:356
+msgid "API ID"
+msgstr "API ID"
+
+#: apps/novagram/ui/app.slint:356
+msgid "Phone number (with country code)"
+msgstr "手机号（含国家或地区代码）"
+
+#: apps/novagram/ui/app.slint:356
+msgid "Code received"
+msgstr "收到的验证码"
+
+#: apps/novagram/ui/app.slint:356
+msgid "2FA password"
+msgstr "两步验证密码"
+
+#: apps/novagram/ui/app.slint:361
+msgid "API Hash"
+msgstr "API Hash"
+
+#: apps/novagram/ui/app.slint:364
+msgid "Change number"
+msgstr "更换号码"
+
+#: apps/novagram/ui/app.slint:364
+msgid "Start over"
+msgstr "重新开始"
+
+#: apps/novagram/ui/app.slint:367
+msgid "Continue"
+msgstr "继续"
+
+#: apps/novagram/ui/app.slint:367
+msgid "Sending…"
+msgstr "正在发送…"
+
+#: apps/novagram/ui/app.slint:367
+msgid "Send code"
+msgstr "发送验证码"
+
+#: apps/novagram/ui/app.slint:367
+msgid "Verifying…"
+msgstr "正在验证…"
+
+#: apps/novagram/ui/app.slint:374
+msgid "Novagram talks only to Telegram's servers. The account key stays on this device."
+msgstr "Novagram 仅连接 Telegram 服务器。账号密钥保存在本机。"
+
+#: apps/novagram/ui/app.slint:401
+msgid "You: "
+msgstr "我： "
+
+#: apps/novagram/ui/app.slint:446
+msgid "Chats"
+msgstr "聊天"
+
+#: apps/novagram/ui/app.slint:446
+msgid "Groups"
+msgstr "群组"
+
+#: apps/novagram/ui/app.slint:446
+msgid "Channels"
+msgstr "频道"
+
+#: apps/novagram/ui/app.slint:465 apps/novagram/ui/app.slint:1026
+msgid "Search chats"
+msgstr "搜索聊天"
+
+#: apps/novagram/ui/app.slint:500
+msgid "No results for “"
+msgstr "未找到“"
+
+#: apps/novagram/ui/app.slint:500
+msgid "No chats yet."
+msgstr "暂无聊天。"
+
+#: apps/novagram/ui/app.slint:500
+msgid "No groups."
+msgstr "暂无群组。"
+
+#: apps/novagram/ui/app.slint:500
+msgid "No channels."
+msgstr "暂无频道。"
+
+#: apps/novagram/ui/app.slint:707
+msgid "edited "
+msgstr "已编辑 "
+
+#: apps/novagram/ui/app.slint:792
+msgid "Earlier messages"
+msgstr "更早的消息"
+
+#: apps/novagram/ui/app.slint:805
+msgid "No messages here yet"
+msgstr "暂无消息"
+
+#: apps/novagram/ui/app.slint:845
+msgid "Only admins can write here"
+msgstr "仅管理员可以发言"
+
+#: apps/novagram/ui/app.slint:881
+msgid "‹  Slide to cancel"
+msgstr "‹  滑动取消"
+
+#: apps/novagram/ui/app.slint:960
+msgid "Turn notifications on"
+msgstr "开启通知"
+
+#: apps/novagram/ui/app.slint:960
+msgid "Mute notifications"
+msgstr "静音通知"
+
+#: apps/novagram/ui/app.slint:966
+msgid "View profile"
+msgstr "查看个人资料"
+
+#: apps/novagram/ui/app.slint:966
+msgid "Info"
+msgstr "详情"
+
+#: apps/novagram/ui/app.slint:978
+msgid "Clear chat"
+msgstr "清空聊天记录"
+
+#: apps/novagram/ui/app.slint:984
+msgid "Leave group"
+msgstr "退出群组"
+
+#: apps/novagram/ui/app.slint:984
+msgid "Leave channel"
+msgstr "退出频道"
+
+#: apps/novagram/ui/app.slint:984
+msgid "Delete chat"
+msgstr "删除聊天"
+
+#: apps/novagram/ui/app.slint:998
+msgid "Clear all the messages of this chat? Only for you, the others keep them."
+msgstr "清空此聊天的全部消息吗？仅对你生效，其他人仍可查看。"
+
+#: apps/novagram/ui/app.slint:999
+msgid "Leave this group?"
+msgstr "退出此群组吗？"
+
+#: apps/novagram/ui/app.slint:999
+msgid "Leave this channel?"
+msgstr "退出此频道吗？"
+
+#: apps/novagram/ui/app.slint:999
+msgid "Delete this chat? Only for you."
+msgstr "删除此聊天吗？仅对你生效。"
+
+#: apps/novagram/ui/app.slint:1001 shell/src/calendar.rs
+msgid "Clear"
+msgstr "清空"
+
+#: apps/novagram/ui/app.slint:1001
+msgid "Leave"
+msgstr "退出"
+
+#: apps/novagram/ui/app.slint:1013
+msgid "They go away for everyone in the chat."
+msgstr "将为聊天中的所有人删除这些消息。"
+
+#: apps/novagram/ui/app.slint:1013
+msgid "Your own go away for everyone; the others only here, where Telegram allows it."
+msgstr "在 Telegram 允许的范围内，自己发送的消息将对所有人删除，其他人的消息仅在本机删除。"
+
+#: apps/novagram/ui/app.slint:1025
+msgid "Forward to"
+msgstr "转发给"
+
+#: apps/novagram/ui/app.slint:1025
+msgid "Send to"
+msgstr "发送给"
+
+#: apps/novagram/ui/app.slint:1049
+msgid "New message"
+msgstr "新消息"
+
+#: apps/novagram/ui/app.slint:1051
+msgid "Name or @username"
+msgstr "姓名或 @用户名"
+
+#: apps/novagram/ui/app.slint:1060
+msgid "Look for @"
+msgstr "搜索 @"
+
+#: apps/novagram/ui/app.slint:1060
+msgid " on Telegram"
+msgstr " （Telegram）"
+
+#: apps/novagram/ui/app.slint:1079
+msgid "No contact with this name. Look for the @name above."
+msgstr "未找到该联系人，请在上方搜索 @用户名。"
+
+#: apps/novagram/ui/app.slint:1079
+msgid "No contacts in this account yet."
+msgstr "此账号暂无联系人。"
+
+#: apps/novagram/ui/app.slint:1175
+msgid "Pick a chat"
+msgstr "选择聊天"
+
+#: apps/novagram/ui/app.slint:1209
+msgid "Bio"
+msgstr "简介"
+
+#: apps/novagram/ui/app.slint:1216
+msgid "Change profile photo"
+msgstr "更换头像"
+
+#: apps/novagram/ui/app.slint:1258
+msgid "Signed in on this device"
+msgstr "已在此设备登录"
+
+#: apps/novagram/ui/app.slint:1262
+msgid "My profile and photo"
+msgstr "我的资料和头像"
+
+#: apps/novagram/ui/app.slint:1267
+msgid "Refresh chats"
+msgstr "刷新聊天"
+
+#: apps/novagram/ui/app.slint:1272
+msgid "Sign out"
+msgstr "退出登录"
+
+#: apps/novagram/ui/app.slint:1312
+msgid "Telegram call"
+msgstr "Telegram 通话"
+
+#: apps/novagram/ui/app.slint:1312
+msgid "Ringing…"
+msgstr "正在响铃…"
+
+#: apps/novagram/ui/app.slint:1312
+msgid "Exchanging keys…"
+msgstr "正在交换密钥…"
+
+#: apps/novagram/ui/app.slint:1313
+msgid "Reconnecting…"
+msgstr "正在重新连接…"
+
+#: apps/novagram/ui/app.slint:1317
+msgid "End-to-end encrypted"
+msgstr "端到端加密"
+
+#: apps/novagram/ui/app.slint:1371
+msgid "Novagram call"
+msgstr "Novagram 通话"
+
+#: apps/maps/ui/app.slint:312
+msgid "Restaurants"
+msgstr "餐厅"
+
+#: apps/maps/ui/app.slint:313
+msgid "Cafés"
+msgstr "咖啡馆"
+
+#: apps/maps/ui/app.slint:314
+msgid "Supermarkets"
+msgstr "超市"
+
+#: apps/maps/ui/app.slint:315
+msgid "Fuel"
+msgstr "加油站"
+
+#: apps/maps/ui/app.slint:316
+msgid "Pharmacies"
+msgstr "药店"
+
+#: apps/maps/ui/app.slint:317
+msgid "Parking"
+msgstr "停车场"
+
+#: apps/maps/ui/app.slint:318
+msgid "Hotels"
+msgstr "酒店"
+
+#: apps/maps/ui/app.slint:364
+msgid "Search here"
+msgstr "在此搜索"
+
+#: apps/maps/ui/app.slint:401
+msgid "© OpenStreetMap · OpenFreeMap"
+msgstr "© OpenStreetMap · OpenFreeMap"
+
+#: apps/maps/ui/app.slint:405
+msgid "The map needs the network the first time. The places you see stay on the phone for later."
+msgstr "首次使用地图需要联网。浏览过的地点会保存在手机上。"
+
+#: apps/maps/ui/app.slint:416 apps/maps/ui/app.slint:433
+msgid "Finding the way…"
+msgstr "正在规划路线…"
+
+#: apps/maps/ui/app.slint:416
+msgid "Directions"
+msgstr "路线"
+
+#: apps/maps/ui/app.slint:439
+msgid "arrival "
+msgstr "预计到达 "
+
+#: apps/maps/ui/app.slint:445
+msgid "Hide steps"
+msgstr "隐藏步骤"
+
+#: apps/maps/ui/app.slint:445
+msgid "Steps"
+msgstr "路线步骤"
+
+#: apps/maps/ui/app.slint:468
+msgid "Then: "
+msgstr "然后 "
+
+#: apps/maps/ui/app.slint:502
+msgid "Places, addresses, streets"
+msgstr "地点、地址、街道"
+
+#: apps/maps/ui/app.slint:519
+msgid "Nothing found. Try with the town too"
+msgstr "未找到结果，请尝试加上城市名"
+
+#: apps/maps/ui/app.slint:543
+msgid "Maps shows where you are and guides you from there. The position stays on the phone."
+msgstr "地图会显示你的位置并从当前位置开始导航。位置信息保留在手机上。"
+
+#: apps/maps/ui/app.slint:545
+msgid "Not now"
+msgstr "暂不"
+
+#: apps/code/ui/app.slint:280
+msgid "Open a file from the folder, or make a new one"
+msgstr "从文件夹打开文件，或新建文件"
+
+#: apps/code/ui/app.slint:283 apps/code/ui/app.slint:447 apps/code/ui/app.slint:582
+msgid "New file"
+msgstr "新建文件"
+
+#: apps/code/ui/app.slint:284
+msgid "Terminal"
+msgstr "终端"
+
+#: apps/code/ui/app.slint:428
+msgid "error"
+msgstr "个错误"
+
+#: apps/code/ui/app.slint:428
+msgid "errors"
+msgstr "个错误"
+
+#: apps/code/ui/app.slint:428
+msgid "warning"
+msgstr "个警告"
+
+#: apps/code/ui/app.slint:428
+msgid "warnings"
+msgstr "个警告"
+
+#: apps/code/ui/app.slint:449
+msgid "Open folder"
+msgstr "打开文件夹"
+
+#: apps/code/ui/app.slint:463
+msgid "Problems"
+msgstr "问题"
+
+#: apps/code/ui/app.slint:466
+msgid "Check again"
+msgstr "重新检查"
+
+#: apps/code/ui/app.slint:467
+msgid "Fix with the assistant"
+msgstr "使用助手修复"
+
+#: apps/code/ui/app.slint:469
+msgid "No problems found"
+msgstr "未发现问题"
+
+#: apps/code/ui/app.slint:476
+msgid "Line "
+msgstr "行号 "
+
+#: apps/code/ui/app.slint:483 apps/code/ui/app.slint:566
+msgid "Assistant"
+msgstr "助手"
+
+#: apps/code/ui/app.slint:487
+msgid "The assistant uses your own key of an AI service (Anthropic, or one that speaks the OpenAI API). It stays on this phone and goes only to that service, only when you ask."
+msgstr "助手使用你自己的 AI 服务密钥，支持 Anthropic 或兼容 OpenAI API 的服务。密钥保留在本机，仅在你发起请求时发送给相应服务。"
+
+#: apps/code/ui/app.slint:488
+msgid "Add my key"
+msgstr "添加密钥"
+
+#: apps/code/ui/app.slint:496
+msgid "Fix the problems"
+msgstr "修复问题"
+
+#: apps/code/ui/app.slint:497
+msgid "Explain"
+msgstr "解释"
+
+#: apps/code/ui/app.slint:498
+msgid "Improve"
+msgstr "改进"
+
+#: apps/code/ui/app.slint:499
+msgid "Write tests"
+msgstr "编写测试"
+
+#: apps/code/ui/app.slint:502
+msgid "Ask about this file"
+msgstr "询问此文件"
+
+#: apps/code/ui/app.slint:509
+msgid "Thinking…"
+msgstr "思考中…"
+
+#: apps/code/ui/app.slint:529
+msgid "Replace the selection"
+msgstr "替换所选内容"
+
+#: apps/code/ui/app.slint:529
+msgid "Put it at the cursor"
+msgstr "插入到光标处"
+
+#: apps/code/ui/app.slint:530
+msgid "New file with it"
+msgstr "用此内容新建文件"
+
+#: apps/code/ui/app.slint:535
+msgid "Find and replace"
+msgstr "查找和替换"
+
+#: apps/code/ui/app.slint:537
+msgid "Find"
+msgstr "查找"
+
+#: apps/code/ui/app.slint:541
+msgid "Replace with"
+msgstr "替换为"
+
+#: apps/code/ui/app.slint:543
+msgid "Replace"
+msgstr "替换"
+
+#: apps/code/ui/app.slint:548 shell/src/controller.rs:158
+msgid "Code"
+msgstr "代码"
+
+#: apps/code/ui/app.slint:556 apps/code/ui/app.slint:582
+msgid "Save as"
+msgstr "另存为"
+
+#: apps/code/ui/app.slint:567
+msgid "Service: write anthropic, or the address of a service with the OpenAI API (https://…/v1)."
+msgstr "服务请填写 anthropic 或兼容 OpenAI API 的服务地址（https://…/v1）。"
+
+#: apps/code/ui/app.slint:569
+msgid "Model (empty: the service's default)"
+msgstr "模型（留空使用服务默认值）"
+
+#: apps/code/ui/app.slint:570
+msgid "Your API key"
+msgstr "你的 API 密钥"
+
+#: apps/code/ui/app.slint:597
+msgid "This file has changes that are not saved."
+msgstr "此文件有未保存的更改。"
+
+#: apps/code/ui/app.slint:599
+msgid "Discard"
+msgstr "放弃"
+
+#: shell/src/calendar.rs
+msgid "January"
+msgstr "1月"
+
+#: shell/src/calendar.rs
+msgid "February"
+msgstr "2月"
+
+#: shell/src/calendar.rs
+msgid "March"
+msgstr "3月"
+
+#: shell/src/calendar.rs
+msgid "April"
+msgstr "4月"
+
+#: shell/src/calendar.rs
+msgid "May"
+msgstr "5月"
+
+#: shell/src/calendar.rs
+msgid "June"
+msgstr "6月"
+
+#: shell/src/calendar.rs
+msgid "July"
+msgstr "7月"
+
+#: shell/src/calendar.rs
+msgid "August"
+msgstr "8月"
+
+#: shell/src/calendar.rs
+msgid "September"
+msgstr "9月"
+
+#: shell/src/calendar.rs
+msgid "October"
+msgstr "10月"
+
+#: shell/src/calendar.rs
+msgid "November"
+msgstr "11月"
+
+#: shell/src/calendar.rs
+msgid "December"
+msgstr "12月"
+
+#: shell/src/calendar.rs
+msgid "Monday"
+msgstr "星期一"
+
+#: shell/src/calendar.rs
+msgid "Tuesday"
+msgstr "星期二"
+
+#: shell/src/calendar.rs
+msgid "Wednesday"
+msgstr "星期三"
+
+#: shell/src/calendar.rs
+msgid "Thursday"
+msgstr "星期四"
+
+#: shell/src/calendar.rs
+msgid "Friday"
+msgstr "星期五"
+
+#: shell/src/calendar.rs
+msgid "Saturday"
+msgstr "星期六"
+
+#: shell/src/calendar.rs
+msgid "Sunday"
+msgstr "星期日"
+
+#: shell/src/calendar.rs
+msgid "Linux apps"
+msgstr "Linux 应用"
+
+#: shell/src/calendar.rs
+msgid "Photos and videos"
+msgstr "照片和视频"
+
+#: shell/src/calendar.rs
+msgid "Documents"
+msgstr "文档"
+
+#: shell/src/calendar.rs
+msgid "Downloads"
+msgstr "下载"
+
+#: shell/src/calendar.rs
+msgid "Android system"
+msgstr "安卓系统"
+
+#: shell/src/calendar.rs
+msgid "All apps"
+msgstr "所有应用"
+
+#: shell/src/calendar.rs
+msgid "Erase all data"
+msgstr "清除所有数据"
+
+#: shell/src/calendar.rs
+msgid "Show all notifications"
+msgstr "显示所有通知"
+
+#: shell/src/calendar.rs
+msgid "Don't show notifications"
+msgstr "不显示通知"
+
+#: shell/src/calendar.rs
+msgid "None"
+msgstr "无"
+
+#: shell/src/calendar.rs
+msgid "4 columns, rows that fit"
+msgstr "4 列，行数自适应"
+
+#: shell/src/calendar.rs
+msgid "4 x 4 (columns x rows)"
+msgstr "4 × 4（列 × 行）"
+
+#: shell/src/calendar.rs
+msgid "2 columns, big icons"
+msgstr "2 列，大图标"
+
+#: shell/src/calendar.rs
+msgid "7 columns"
+msgstr "7 列"
+
+#: shell/src/calendar.rs
+msgid "6 columns"
+msgstr "6 列"
+
+#: shell/src/calendar.rs
+msgid "5 columns"
+msgstr "5 列"
+
+#: shell/src/calendar.rs
+msgid "4 columns"
+msgstr "4 列"
+
+#: shell/src/calendar.rs
+msgid "3 columns"
+msgstr "3 列"
+
+#: shell/src/calendar.rs
+msgid "Sunset to sunrise"
+msgstr "日落至日出"
+
+#: shell/src/calendar.rs
+msgid "Waydroid not installed"
+msgstr "未安装 Waydroid"
+
+#: shell/src/calendar.rs
+msgid "About 600 MB over Wi-Fi, downloaded once"
+msgstr "通过 Wi-Fi 一次性下载约 600 MB"
+
+#: shell/src/calendar.rs
+msgid "About 1.1 GB over Wi-Fi, downloaded once"
+msgstr "通过 Wi-Fi 一次性下载约 1.1 GB"
+
+#: shell/src/calendar.rs shell/src/demo.rs:110
+msgid "Running. It suspends after 2 minutes with no Android apps"
+msgstr "正在运行。未使用安卓应用 2 分钟后挂起"
+
+#: shell/src/calendar.rs
+msgid "Suspended. It starts by itself when you open an Android app"
+msgstr "已挂起。打开安卓应用时自动启动"
+
+#: shell/src/calendar.rs
+msgid "Setting up Android…"
+msgstr "正在设置安卓…"
+
+#: shell/src/calendar.rs shell/src/ctl_settings.rs:924
+msgid "Not reported"
+msgstr "未报告"
+
+#: shell/src/calendar.rs
+msgid "Not reported by the driver"
+msgstr "驱动未提供数据"
+
+#: shell/src/calendar.rs
+msgid "System and updates"
+msgstr "系统和更新"
+
+#: shell/src/calendar.rs
+msgid "Updates of Cheip OS, Android"
+msgstr "Cheip OS 和安卓更新"
+
+#: shell/src/calendar.rs
+msgid "App updates"
+msgstr "应用更新"
+
+#: shell/src/calendar.rs
+msgid "Notes, messages, contacts, alarms"
+msgstr "便签、信息、联系人、闹钟"
+
+#: shell/src/calendar.rs
+msgid "Tap again to erase notes, messages, calls and alarms"
+msgstr "再次点按以清除便签、信息、通话记录和闹钟"
+
+#: shell/src/calendar.rs apps/maps/src/ui.rs:748 shell/src/ctl_clock.rs:201
+msgid "In"
+msgstr "还有"
+
+#: shell/src/calendar.rs
+msgid "nothing"
+msgstr "无"
+
+#: shell/src/calendar.rs shell/src/ctl_clock.rs:153
+msgid "Once"
+msgstr "仅一次"
+
+#: shell/src/calendar.rs shell/src/ctl_clock.rs:154
+msgid "Every day"
+msgstr "每天"
+
+#: shell/src/calendar.rs shell/src/ctl_clock.rs:155
+msgid "Weekdays"
+msgstr "工作日"
+
+#: shell/src/calendar.rs shell/src/ctl_clock.rs:156
+msgid "Weekends"
+msgstr "周末"
+
+#: shell/src/calendar.rs
+msgid "Mostly clear"
+msgstr "大部晴朗"
+
+#: shell/src/calendar.rs
+msgid "Partly cloudy"
+msgstr "局部多云"
+
+#: shell/src/calendar.rs
+msgid "Cloudy"
+msgstr "阴天"
+
+#: shell/src/calendar.rs
+msgid "Fog"
+msgstr "雾"
+
+#: shell/src/calendar.rs
+msgid "Drizzle"
+msgstr "毛毛雨"
+
+#: shell/src/calendar.rs
+msgid "Rain"
+msgstr "雨"
+
+#: shell/src/calendar.rs
+msgid "Heavy rain"
+msgstr "大雨"
+
+#: shell/src/calendar.rs
+msgid "Snow"
+msgstr "雪"
+
+#: shell/src/calendar.rs
+msgid "Showers"
+msgstr "阵雨"
+
+#: shell/src/calendar.rs
+msgid "Heavy showers"
+msgstr "强阵雨"
+
+#: shell/src/calendar.rs
+msgid "Snow showers"
+msgstr "阵雪"
+
+#: shell/src/calendar.rs
+msgid "Thunderstorm"
+msgstr "雷暴"
+
+#: apps/code/src/ui.rs:257
+msgid "This file is too big to edit here"
+msgstr "文件过大，无法在此编辑"
+
+#: apps/code/src/ui.rs:262
+msgid "This is not a text file"
+msgstr "此文件不是文本文件"
+
+#: apps/code/src/ui.rs:297
+msgid "Could not save"
+msgstr "无法保存"
+
+#: apps/code/src/ui.rs:608
+msgid "The terminal could not start"
+msgstr "无法启动终端"
+
+#: apps/code/src/ui.rs:657
+msgid "Add your API key first"
+msgstr "请先添加 API 密钥"
+
+#: apps/code/src/ui.rs:660
+msgid "Code is not allowed to use the network (Settings, Apps)"
+msgstr "“代码”无权访问网络，请前往设置中的“应用”"
+
+#: apps/code/src/ui.rs:668
+msgid "Open a file first"
+msgstr "请先打开文件"
+
+#: apps/code/src/ui.rs:711
+msgid "The assistant did not answer."
+msgstr "助手没有回复。"
+
+#: apps/code/src/ui.rs:864
+msgid "A file with this name is already there"
+msgstr "已存在同名文件"
+
+#: apps/code/src/ui.rs:887
+msgid "Could not rename it"
+msgstr "无法重命名"
+
+#: apps/code/src/ui.rs:904 apps/code/src/ui.rs:910
+msgid "Saved"
+msgstr "已保存"
+
+#: apps/code/src/ui.rs:929
+msgid "A copy is in Downloads"
+msgstr "副本已保存到“下载”"
+
+#: apps/maps/src/ui.rs:582
+msgid "Waiting for your position: turn on the location and step outside"
+msgstr "正在等待定位，请开启定位并前往户外"
+
+#: apps/maps/src/ui.rs:628
+msgid "No way found between these two points"
+msgstr "未找到两地之间的路线"
+
+#: apps/maps/src/ui.rs:628
+msgid "Directions are not available now. Check the connection"
+msgstr "暂时无法规划路线，请检查网络连接"
+
+#: apps/maps/src/ui.rs:689
+msgid "Finding a new way…"
+msgstr "正在查找新路线…"
+
+#: apps/maps/src/ui.rs:692
+msgid "Recalculating"
+msgstr "正在重新规划"
+
+#: apps/maps/src/ui.rs:718 apps/maps/src/ui.rs:723 apps/maps/src/ui.rs:727
+msgid "You have arrived"
+msgstr "已到达目的地"
+
+#: apps/maps/src/ui.rs:873
+msgid "Network is turned off for Maps in Settings > Apps"
+msgstr "“地图”的网络权限已在设置的“应用”中关闭"
+
+#: apps/maps/src/ui.rs:941
+msgid "Finding your position. Outdoors it takes less"
+msgstr "正在定位，在户外定位更快"
+
+#: apps/maps/src/ui.rs:989 apps/maps/src/ui.rs:1073
+msgid "Search is not available now. Check the connection"
+msgstr "暂时无法搜索，请检查网络连接"
+
+#: apps/maps/src/ui.rs:1069
+msgid "Nothing of this kind nearby"
+msgstr "附近没有此类地点"
+
+#: apps/maps/src/ui.rs:1123
+msgid "Dropped pin"
+msgstr "已标记位置"
+
+#: apps/novagram/src/tg.rs:328
+msgid "Yesterday"
+msgstr "昨天"
+
+#: apps/novagram/src/tg.rs:340
+msgid "Photo"
+msgstr "照片"
+
+#: apps/novagram/src/tg.rs:341
+msgid "Sticker"
+msgstr "贴纸"
+
+#: apps/novagram/src/tg.rs:345
+msgid "Voice message"
+msgstr "语音消息"
+
+#: apps/novagram/src/tg.rs:353
+msgid "GIF"
+msgstr "动图"
+
+#: apps/novagram/src/tg.rs:355
+msgid "Video"
+msgstr "视频"
+
+#: apps/novagram/src/tg.rs:357
+msgid "File"
+msgstr "文件"
+
+#: apps/novagram/src/tg.rs:361
+msgid "Poll"
+msgstr "投票"
+
+#: apps/novagram/src/tg.rs:363
+msgid "Place"
+msgstr "地点"
+
+#: apps/novagram/src/tg.rs:364
+msgid "Dice"
+msgstr "骰子"
+
+#: apps/novagram/src/tg.rs:366
+msgid "Attachment"
+msgstr "附件"
+
+#: apps/novagram/src/tg.rs:372 apps/novagram/src/tg.rs:1192
+msgid "Someone"
+msgstr "某人"
+
+#: apps/novagram/src/tg.rs:374
+msgid "%1 created the group “%2”"
+msgstr "%1 创建了群组“%2”"
+
+#: apps/novagram/src/tg.rs:375
+msgid "Channel created"
+msgstr "频道已创建"
+
+#: apps/novagram/src/tg.rs:376
+msgid "%1 changed the name to “%2”"
+msgstr "%1 将名称改为“%2”"
+
+#: apps/novagram/src/tg.rs:377
+msgid "%1 changed the picture"
+msgstr "%1 更换了头像"
+
+#: apps/novagram/src/tg.rs:378
+msgid "%1 removed the picture"
+msgstr "%1 移除了头像"
+
+#: apps/novagram/src/tg.rs:379
+msgid "%1 added someone"
+msgstr "%1 添加了新成员"
+
+#: apps/novagram/src/tg.rs:380
+msgid "%1 left"
+msgstr "%1 已退出"
+
+#: apps/novagram/src/tg.rs:381
+msgid "%1 joined"
+msgstr "%1 已加入"
+
+#: apps/novagram/src/tg.rs:382
+msgid "%1 pinned a message"
+msgstr "%1 置顶了一条消息"
+
+#: apps/novagram/src/tg.rs:383
+msgid "Video call"
+msgstr "视频通话"
+
+#: apps/novagram/src/tg.rs:383
+msgid "Voice call"
+msgstr "语音通话"
+
+#: apps/novagram/src/tg.rs:384
+msgid "%1 joined Telegram"
+msgstr "%1 加入了 Telegram"
+
+#: apps/novagram/src/tg.rs:385 shell/src/ctl_appopts.rs:325
+msgid "History cleared"
+msgstr "历史记录已清空"
+
+#: apps/novagram/src/tg.rs:386
+msgid "Service message"
+msgstr "服务消息"
+
+#: apps/novagram/src/tg.rs:645
+msgid "Forwarded from %1"
+msgstr "转发自 %1"
+
+#: apps/novagram/src/tg.rs:646
+msgid "Forwarded"
+msgstr "已转发"
+
+#: apps/novagram/src/tg.rs:728
+msgid "Saved Messages"
+msgstr "收藏夹"
+
+#: apps/novagram/src/tg.rs:728 apps/novagram/src/tg.rs:1591
+msgid "Deleted account"
+msgstr "已注销账号"
+
+#: apps/novagram/src/tg.rs:746
+msgid "That phone number is not valid. Write it with the country code, like +39 333 1234567"
+msgstr "手机号格式有误。请加上国家或地区代码，如 +39 333 1234567"
+
+#: apps/novagram/src/tg.rs:748
+msgid "Telegram has blocked this number"
+msgstr "此号码已被 Telegram 封禁"
+
+#: apps/novagram/src/tg.rs:750 apps/novagram/src/tg.rs:1709
+msgid "The code is not right"
+msgstr "验证码错误"
+
+#: apps/novagram/src/tg.rs:752
+msgid "The code expired. Go back and ask for a new one"
+msgstr "验证码已过期，请返回并重新获取"
+
+#: apps/novagram/src/tg.rs:754 apps/novagram/src/tg.rs:1711 apps/novagram/src/tg.rs:1725
+msgid "The password is not right"
+msgstr "密码错误"
+
+#: apps/novagram/src/tg.rs:757
+msgid "Too many tries. Telegram asks to wait %1 minutes"
+msgstr "尝试次数过多，Telegram 要求等待 %1 分钟"
+
+#: apps/novagram/src/tg.rs:757
+msgid "Too many tries. Wait %1 seconds"
+msgstr "尝试次数过多，请等待 %1 秒"
+
+#: apps/novagram/src/tg.rs:759
+msgid "Telegram refused this app's key (api_id and api_hash)"
+msgstr "Telegram 拒绝了此应用的凭据（api_id 和 api_hash）"
+
+#: apps/novagram/src/tg.rs:761
+msgid "This device was signed out of the account. Sign in again"
+msgstr "此设备已退出登录，请重新登录"
+
+#: apps/novagram/src/tg.rs:763
+msgid "You cannot write in this chat"
+msgstr "你无法在此聊天中发言"
+
+#: apps/novagram/src/tg.rs:765
+msgid "This message cannot be deleted"
+msgstr "无法删除此消息"
+
+#: apps/novagram/src/tg.rs:767
+msgid "No connection to Telegram. Check Wi-Fi or data"
+msgstr "无法连接 Telegram，请检查 Wi-Fi 或移动数据"
+
+#: apps/novagram/src/tg.rs:1071
+msgid "You are already in a call"
+msgstr "你正在通话中"
+
+#: apps/novagram/src/tg.rs:1075 apps/novagram/src/tg.rs:1083
+msgid "Could not start the call"
+msgstr "无法发起通话"
+
+#: apps/novagram/src/tg.rs:1079 apps/novagram/src/tg.rs:1133 apps/novagram/src/tg.rs:1170
+msgid "Calls need the call engine: it comes with the next update"
+msgstr "通话需要通话引擎，将在下次更新中提供"
+
+#: apps/novagram/src/tg.rs:1116
+msgid "This person does not take calls"
+msgstr "对方不接听来电"
+
+#: apps/novagram/src/tg.rs:1118
+msgid "Their Telegram app is too old for calls"
+msgstr "对方的 Telegram 版本过旧，无法通话"
+
+#: apps/novagram/src/tg.rs:1208 apps/novagram/src/tg.rs:1243
+msgid "The call could not be secured"
+msgstr "无法建立安全通话"
+
+#: apps/novagram/src/tg.rs:1258
+msgid "Busy"
+msgstr "对方忙"
+
+#: apps/novagram/src/tg.rs:1259 apps/novagram/src/tg.rs:2090
+msgid "No answer"
+msgstr "无人接听"
+
+#: apps/novagram/src/tg.rs:1260 apps/novagram/src/tg.rs:1304 apps/novagram/src/tg.rs:1812
+msgid "Call ended"
+msgstr "通话结束"
+
+#: apps/novagram/src/tg.rs:1264
+msgid "Missed Telegram call"
+msgstr "未接 Telegram 来电"
+
+#: apps/novagram/src/tg.rs:1295
+msgid "The connection was lost"
+msgstr "连接已断开"
+
+#: apps/novagram/src/tg.rs:1304
+msgid "The call engine stopped"
+msgstr "通话引擎已停止"
+
+#: apps/novagram/src/tg.rs:1390
+msgid "%1 subscribers"
+msgstr "%1 位订阅者"
+
+#: apps/novagram/src/tg.rs:1390 apps/novagram/src/tg.rs:1400
+msgid "%1 members"
+msgstr "%1 名成员"
+
+#: apps/novagram/src/tg.rs:1436
+msgid "Changing the profile photo"
+msgstr "正在更换头像"
+
+#: apps/novagram/src/tg.rs:1441 apps/novagram/src/tg.rs:1760
+msgid "Could not read %1: %2"
+msgstr "无法读取 %1，原因是 %2"
+
+#: apps/novagram/src/tg.rs:1452
+msgid "Profile photo changed"
+msgstr "头像已更换"
+
+#: apps/novagram/src/tg.rs:1485
+msgid "This button needs the account password: use the official app"
+msgstr "此操作需要账号密码，请使用官方应用"
+
+#: apps/novagram/src/tg.rs:1511 apps/novagram/src/ui.rs:1141 shell/src/ctl_browser.rs:377
+msgid "Copied"
+msgstr "已复制"
+
+#: apps/novagram/src/tg.rs:1513 apps/novagram/src/tg.rs:1525
+msgid "This button works only in the official app for now"
+msgstr "此功能暂时仅在官方应用中可用"
+
+#: apps/novagram/src/tg.rs:1547
+msgid "Saving %1"
+msgstr "正在保存 %1"
+
+#: apps/novagram/src/tg.rs:1554
+msgid "Nothing to save in this message"
+msgstr "此消息没有可保存的内容"
+
+#: apps/novagram/src/tg.rs:1557
+msgid "Could not save it: %1"
+msgstr "无法保存，原因是 %1"
+
+#: apps/novagram/src/tg.rs:1574 apps/novagram/src/tg.rs:1950
+msgid "Could not load the voice message"
+msgstr "无法加载语音消息"
+
+#: apps/novagram/src/tg.rs:1627
+msgid "Write at least 4 letters of the @name"
+msgstr "请输入 @用户名中的至少 4 个字母"
+
+#: apps/novagram/src/tg.rs:1630
+msgid "Looking for @%1"
+msgstr "正在查找 @%1"
+
+#: apps/novagram/src/tg.rs:1631
+msgid "Nobody is called @%1 on Telegram"
+msgstr "Telegram 上没有名为 @%1 的用户"
+
+#: apps/novagram/src/tg.rs:1647
+msgid "@%1 cannot be opened"
+msgstr "无法打开 @%1"
+
+#: apps/novagram/src/tg.rs:1682
+msgid "Write your phone number with the country code, like +39 333 1234567"
+msgstr "请输入含国家或地区代码的手机号，如 +39 333 1234567"
+
+#: apps/novagram/src/tg.rs:1710
+msgid "This number has no Telegram account yet. Make one with the official app first"
+msgstr "此号码尚未注册 Telegram，请先使用官方应用注册"
+
+#: apps/novagram/src/tg.rs:1756
+msgid "Sending %1 of %2"
+msgstr "正在发送第 %1 项，共 %2 项"
+
+#: apps/novagram/src/tg.rs:1756 apps/novagram/src/tg.rs:1774
+msgid "Sending"
+msgstr "正在发送"
+
+#: apps/novagram/src/tg.rs:1780
+msgid "Could not read the recording: %1"
+msgstr "无法读取录音，原因是 %1"
+
+#: apps/novagram/src/tg.rs:1798
+msgid "Forwarded to %1"
+msgstr "已转发给 %1"
+
+#: apps/novagram/src/tg.rs:1846
+msgid "Loading the music"
+msgstr "正在加载音乐"
+
+#: apps/novagram/src/tg.rs:1846
+msgid "Loading the video"
+msgstr "正在加载视频"
+
+#: apps/novagram/src/tg.rs:1852
+msgid "Could not load it"
+msgstr "无法加载"
+
+#: apps/novagram/src/tg.rs:1874
+msgid "Notifications off for this chat"
+msgstr "已关闭此聊天的通知"
+
+#: apps/novagram/src/tg.rs:1874
+msgid "Notifications on for this chat"
+msgstr "已开启此聊天的通知"
+
+#: apps/novagram/src/tg.rs:1888
+msgid "Unblocked"
+msgstr "已取消屏蔽"
+
+#: apps/novagram/src/tg.rs:1902
+msgid "Chat cleared"
+msgstr "聊天记录已清空"
+
+#: apps/novagram/src/tg.rs:1931 shell/src/ctl_mail.rs:646
+msgid "Sent"
+msgstr "已发送"
+
+#: apps/novagram/src/tg.rs:1998
+msgid "Group"
+msgstr "群组"
+
+#: apps/novagram/src/tg.rs:2000
+msgid "Bot"
+msgstr "机器人"
+
+#: apps/novagram/src/tg.rs:2001
+msgid "your own notes and files"
+msgstr "你的个人笔记和文件"
+
+#: apps/novagram/src/tg.rs:2019
+msgid "Both come from my.telegram.org: a number and a long code"
+msgstr "两者均来自 my.telegram.org，分别为一个数字和一串长代码"
+
+#: apps/novagram/src/tg.rs:2114
+msgid "Could not start: %1"
+msgstr "无法启动，原因是 %1"
+
+#: apps/novagram/src/ui.rs:203
+msgid "You"
+msgstr "你"
+
+#: apps/novagram/src/ui.rs:207
+msgid "An earlier message"
+msgstr "一条更早的消息"
+
+#: apps/novagram/src/ui.rs:376
+msgid "Playing is not available here"
+msgstr "此处无法播放"
+
+#: apps/novagram/src/ui.rs:395
+msgid "This video cannot be played"
+msgstr "无法播放此视频"
+
+#: apps/novagram/src/ui.rs:417
+msgid "This file cannot be played"
+msgstr "无法播放此文件"
+
+#: apps/novagram/src/ui.rs:505
+msgid "%1 files"
+msgstr "%1 个文件"
+
+#: apps/novagram/src/ui.rs:744
+msgid "Saved in Downloads: %1"
+msgstr "已保存到“下载”中的 %1"
+
+#: apps/novagram/src/ui.rs:813
+msgid "Could not play it"
+msgstr "无法播放"
+
+#: apps/novagram/src/ui.rs:978
+msgid "Network is turned off for Novagram in Settings > Apps"
+msgstr "Novagram 的网络权限已在设置的“应用”中关闭"
+
+#: apps/novagram/src/ui.rs:1200
+msgid "Looking for the message"
+msgstr "正在查找消息"
+
+#: apps/novagram/src/ui.rs:1203
+msgid "That message is no longer here"
+msgstr "该消息已不存在"
+
+#: apps/novagram/src/ui.rs:1244
+msgid "Choosing a photo is not available here"
+msgstr "此处无法选择照片"
+
+#: apps/novagram/src/ui.rs:1260
+msgid "Pick a JPG or PNG picture"
+msgstr "请选择 JPG 或 PNG 图片"
+
+#: apps/novagram/src/ui.rs:1385
+msgid "Voice messages play in Novagram on Cheip OS"
+msgstr "可在 Cheip OS 的 Novagram 中播放语音消息"
+
+#: apps/novagram/src/ui.rs:1451
+msgid "The microphone recorded nothing"
+msgstr "麦克风未录到声音"
+
+#: apps/novagram/src/ui.rs:1461
+msgid "Hold the microphone to record, let go to send"
+msgstr "按住麦克风录音，松开发送"
+
+#: shell/src/controller.rs:1361
+msgid "%1 of %2 MB"
+msgstr "%1 / %2 MB"
+
+#: shell/src/controller.rs:2419
+msgid "All day"
+msgstr "全天"
+
+#: shell/src/controller.rs:2661 shell/src/controller.rs:2680 shell/src/controller.rs:2719
+msgid "You're up to date"
+msgstr "已是最新版本"
+
+#: shell/src/controller.rs:2721
+msgid "Server unreachable"
+msgstr "无法连接服务器"
+
+#: shell/src/controller.rs:2745 shell/src/controller.rs:2812
+msgid "Installed, restart to finish"
+msgstr "已安装，重启后完成更新"
+
+#: shell/src/controller.rs:2748 shell/src/ctl_store.rs:849
+msgid "Downloading…"
+msgstr "正在下载…"
+
+#: shell/src/controller.rs:2814
+msgid "Install failed, try again"
+msgstr "安装失败，请重试"
+
+#: shell/src/controller.rs:3242
+msgid "Tap Check to look for updates"
+msgstr "点按“检查”查找更新"
+
+#: shell/src/controller.rs:756
+msgid "Couldn't take a screenshot"
+msgstr "截屏失败"
+
+#: shell/src/controller.rs:784
+msgid "Couldn't save the screenshot"
+msgstr "无法保存截屏"
+
+#: shell/src/controller.rs:1786
+msgid "Charging: Battery Saver off"
+msgstr "正在充电，省电模式已关闭"
+
+#: shell/src/controller.rs:2799
+msgid "Apps updated. The screen comes back in a moment"
+msgstr "应用已更新，屏幕即将恢复"
+
+#: shell/src/controller.rs:2932
+msgid "The screen comes back in a moment with the new size"
+msgstr "屏幕即将以新的显示大小恢复"
+
+#: shell/src/controller.rs:3418
+msgid "Could not change it"
+msgstr "无法更改"
+
+#: shell/src/controller.rs:3426
+msgid "Android is not part of this system image"
+msgstr "此系统镜像不含安卓"
+
+#: shell/src/controller.rs:3431
+msgid "Android is busy, wait a moment"
+msgstr "安卓正忙，请稍候"
+
+#: shell/src/controller.rs:3437
+msgid "Downloading Android, about 1.1 GB. Follow it in the notifications"
+msgstr "正在下载安卓，约 1.1 GB。可在通知栏查看进度"
+
+#: shell/src/controller.rs:3439
+msgid "Downloading Android, about 600 MB. Follow it in the notifications"
+msgstr "正在下载安卓，约 600 MB。可在通知栏查看进度"
+
+#: shell/src/controller.rs:3450
+msgid "Starting Android"
+msgstr "正在启动安卓"
+
+#: shell/src/controller.rs:3728
+msgid "Three at most: take one off first"
+msgstr "最多三个，请先移除一个"
+
+#: shell/src/controller.rs:3780
+msgid "Add the app from the Store first"
+msgstr "请先从商店添加应用"
+
+#: shell/src/controller.rs:4106
+msgid "Give the event a title"
+msgstr "请填写日程标题"
+
+#: shell/src/controller.rs:4130
+msgid "Event deleted"
+msgstr "日程已删除"
+
+#: shell/src/controller.rs:317 shell/src/ctl_settings.rs:664
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+#: shell/src/controller.rs:319
+msgid "Dark theme"
+msgstr "深色主题"
+
+#: shell/src/controller.rs:320
+msgid "Flashlight"
+msgstr "手电筒"
+
+#: shell/src/controller.rs:321 shell/src/ctl_settings.rs:654 shell/src/ctl_settings.rs:654
+msgid "Mobile data"
+msgstr "移动数据"
+
+#: shell/src/controller.rs:324
+msgid "Auto-rotate"
+msgstr "自动旋转"
+
+#: shell/src/controller.rs:327 shell/src/ctl_settings.rs:655
+msgid "Airplane mode"
+msgstr "飞行模式"
+
+#: shell/src/controller.rs:329
+msgid "Android"
+msgstr "安卓"
+
+#: shell/src/controller.rs:140
+msgid "Browser"
+msgstr "浏览器"
+
+#: shell/src/controller.rs:146
+msgid "Calculator"
+msgstr "计算器"
+
+#: shell/src/controller.rs:157
+msgid "Maps"
+msgstr "地图"
+
+#: shell/src/controller.rs:159
+msgid "Remote"
+msgstr "遥控器"
+
+#: shell/src/ctl_appopts.rs:60
+msgid "Blocked numbers"
+msgstr "已屏蔽的号码"
+
+#: shell/src/ctl_appopts.rs:60
+msgid "No blocked numbers"
+msgstr "暂无已屏蔽的号码"
+
+#: shell/src/ctl_appopts.rs:64
+msgid "Blocked. Tap to unblock"
+msgstr "已屏蔽，点按取消屏蔽"
+
+#: shell/src/ctl_appopts.rs:128
+msgid "of map kept on the phone for when there is no network"
+msgstr "离线地图已保存在手机上，断网时可用"
+
+#: shell/src/ctl_appopts.rs:209 shell/src/ctl_appopts.rs:220
+msgid "Applied the next time the browser opens"
+msgstr "下次打开浏览器时生效"
+
+#: shell/src/ctl_appopts.rs:245
+msgid "Applied when the phone starts again"
+msgstr "下次开机时生效"
+
+#: shell/src/ctl_appopts.rs:315
+msgid "Saved map deleted"
+msgstr "已删除保存的地图"
+
+#: shell/src/ctl_appopts.rs:329
+msgid "Best score reset"
+msgstr "最高分已重置"
+
+#: shell/src/ctl_appopts.rs:333
+msgid "Best height reset"
+msgstr "最高纪录已重置"
+
+#: shell/src/ctl_appopts.rs:337
+msgid "Looking for songs"
+msgstr "正在查找歌曲"
+
+#: shell/src/ctl_appopts.rs:342
+msgid "Checking for updates"
+msgstr "正在检查更新"
+
+#: shell/src/ctl_appopts.rs:385
+msgid "Updating with Cheip OS"
+msgstr "随 Cheip OS 更新"
+
+#: shell/src/ctl_audio.rs:397
+msgid "No stations found. Check the connection"
+msgstr "未找到电台，请检查网络连接"
+
+#: shell/src/ctl_audio.rs:462
+msgid "No podcasts found. Check the connection"
+msgstr "未找到播客，请检查网络连接"
+
+#: shell/src/ctl_audio.rs:507
+msgid "This podcast has no episodes to play"
+msgstr "此播客没有可播放的单集"
+
+#: shell/src/ctl_audio.rs:137
+msgid "Can't play this. The sound system is not ready"
+msgstr "暂时无法播放，音频系统尚未就绪"
+
+#: shell/src/ctl_battery.rs:145
+msgid "Home and system"
+msgstr "主屏幕和系统"
+
+#: shell/src/ctl_battery.rs:157
+msgid "Charging now"
+msgstr "正在充电"
+
+#: shell/src/ctl_battery.rs:157
+msgid "Screen on %1 in the %2 since unplugged"
+msgstr "断开充电后共 %2，亮屏 %1"
+
+#: shell/src/ctl_browser.rs:348
+msgid "Removed from bookmarks"
+msgstr "已移除书签"
+
+#: shell/src/ctl_browser.rs:351
+msgid "Added to bookmarks"
+msgstr "已添加书签"
+
+#: shell/src/ctl_cal.rs:58
+msgid "Not updated yet"
+msgstr "尚未更新"
+
+#: shell/src/ctl_cal.rs:62
+msgid "Updated %1"
+msgstr "更新于 %1"
+
+#: shell/src/ctl_cal.rs:112
+msgid "all day"
+msgstr "全天"
+
+#: shell/src/ctl_cal.rs:113
+msgid "No title"
+msgstr "无标题"
+
+#: shell/src/ctl_cal.rs:118
+msgid "and %1 more"
+msgstr "另有 %1 项"
+
+#: shell/src/ctl_cal.rs:176
+msgid "These events are already in your calendar"
+msgstr "这些日程已在日历中"
+
+#: shell/src/ctl_cal.rs:177
+msgid "1 event added to your calendar"
+msgstr "已添加 1 个日程到日历"
+
+#: shell/src/ctl_cal.rs:178
+msgid "%1 events added to your calendar"
+msgstr "已添加 %1 个日程到日历"
+
+#: shell/src/ctl_cal.rs:188
+msgid "Network is turned off for Calendar in Settings > Apps"
+msgstr "“日历”的网络权限已在设置的“应用”中关闭"
+
+#: shell/src/ctl_cal.rs:191
+msgid "The site refused this link"
+msgstr "网站拒绝了此链接"
+
+#: shell/src/ctl_cal.rs:192
+msgid "This calendar is no longer there"
+msgstr "此日历已不存在"
+
+#: shell/src/ctl_cal.rs:193
+msgid "The site returned %1"
+msgstr "网站返回 %1"
+
+#: shell/src/ctl_cal.rs:194 shell/src/ctl_cal.rs:197 shell/src/ctl_cal.rs:207
+msgid "Could not reach the site"
+msgstr "无法访问网站"
+
+#: shell/src/ctl_cal.rs:200
+msgid "This link is not a calendar (.ics)"
+msgstr "此链接指向的内容并非日历文件（.ics）"
+
+#: shell/src/ctl_cal.rs:134
+msgid "This file could not be read"
+msgstr "无法读取此文件"
+
+#: shell/src/ctl_cal.rs:138
+msgid "No events in this file"
+msgstr "此文件不包含日程"
+
+#: shell/src/ctl_cal.rs:250
+msgid "Unlock the phone to update your calendars"
+msgstr "请解锁手机以更新日历"
+
+#: shell/src/ctl_cal.rs:342
+msgid "Paste the calendar's link (https:// or webcal://)"
+msgstr "粘贴日历链接（https:// 或 webcal://）"
+
+#: shell/src/ctl_cal.rs:351
+msgid "Unlock the phone to add a calendar"
+msgstr "请解锁手机以添加日历"
+
+#: shell/src/ctl_cal.rs:369
+msgid "Calendar removed"
+msgstr "已移除日历"
+
+#: shell/src/ctl_cal.rs:383
+msgid "Pick an .ics file"
+msgstr "选择 .ics 文件"
+
+#: shell/src/ctl_camera.rs:113
+msgid "The camera is turned off for this app in Settings > Apps"
+msgstr "此应用的相机权限已在设置的“应用”中关闭"
+
+#: shell/src/ctl_camera.rs:163
+msgid "Video recording is not available"
+msgstr "暂不支持录像"
+
+#: shell/src/ctl_camera.rs:230
+msgid "The photo could not be taken"
+msgstr "拍照失败"
+
+#: shell/src/ctl_camera.rs:333
+msgid "Camera stopped"
+msgstr "相机已停止"
+
+#: shell/src/ctl_code.rs:23
+msgid "Open a folder"
+msgstr "打开文件夹"
+
+#: shell/src/ctl_comm.rs:99
+msgid "Missed"
+msgstr "未接"
+
+#: shell/src/ctl_comm.rs:101
+msgid "Incoming"
+msgstr "呼入"
+
+#: shell/src/ctl_comm.rs:102
+msgid "Outgoing"
+msgstr "呼出"
+
+#: shell/src/ctl_comm.rs:562
+msgid "Number moved from %1"
+msgstr "号码已从 %1 移出"
+
+#: shell/src/ctl_comm.rs:720
+msgid "Modem not available, message not sent"
+msgstr "调制解调器不可用，信息未发送"
+
+#: shell/src/ctl_comm.rs:742
+msgid "Sending failed"
+msgstr "发送失败"
+
+#: shell/src/ctl_comm.rs:842
+msgid "Message copied"
+msgstr "信息已复制"
+
+#: shell/src/ctl_comm.rs:842
+msgid "Messages copied"
+msgstr "多条信息已复制"
+
+#: shell/src/ctl_comm.rs:589
+msgid "Number blocked"
+msgstr "已屏蔽号码"
+
+#: shell/src/ctl_comm.rs:591
+msgid "Number unblocked"
+msgstr "已取消屏蔽号码"
+
+#: shell/src/ctl_comm.rs:862
+msgid "SIM unlocked"
+msgstr "SIM 卡已解锁"
+
+#: shell/src/ctl_detox.rs:233
+msgid "Up to 3 apps: remove one first"
+msgstr "最多三个应用，请先移除一个"
+
+#: shell/src/ctl_detox.rs:252
+msgid "Detox on. To leave, hold the button at the bottom"
+msgstr "专注模式已开启。长按底部按钮即可退出"
+
+#: shell/src/ctl_files.rs:682
+msgid "That name can't be used"
+msgstr "此名称不可用"
+
+#: shell/src/ctl_mail.rs:599
+msgid "Write at least one address in To"
+msgstr "请至少填写一个收件地址"
+
+#: shell/src/ctl_mail.rs:603
+msgid "Write a subject or some text first"
+msgstr "请先填写主题或正文"
+
+#: shell/src/ctl_mail.rs:679
+msgid "Could not save the file"
+msgstr "无法保存文件"
+
+#: shell/src/ctl_mail.rs:905
+msgid "Draft kept: tap Write to go on"
+msgstr "草稿已保留，点按“写邮件”继续"
+
+#: shell/src/ctl_novagram.rs:90
+msgid "Send photos and files"
+msgstr "发送照片和文件"
+
+#: shell/src/ctl_novagram.rs:167
+msgid "The microphone is off for Novagram in Settings > Apps"
+msgstr "Novagram 的麦克风权限已在设置的“应用”中关闭"
+
+#: shell/src/ctl_novagram.rs:170
+msgid "Sound is not available"
+msgstr "音频不可用"
+
+#: shell/src/ctl_novagram.rs:211
+msgid "The microphone could not start"
+msgstr "无法启动麦克风"
+
+#: shell/src/ctl_settings.rs:34
+msgid "No networks found"
+msgstr "未找到网络"
+
+#: shell/src/ctl_settings.rs:34 shell/src/ctl_settings.rs:44
+msgid "%1 networks"
+msgstr "%1 个网络"
+
+#: shell/src/ctl_settings.rs:327
+msgid "%1 now, top %2"
+msgstr "当前 %1，最高 %2"
+
+#: shell/src/ctl_settings.rs:330
+msgid "%1 now"
+msgstr "当前 %1"
+
+#: shell/src/ctl_settings.rs:337
+msgid "%1 of %2 on"
+msgstr "已开启 %1 项，共 %2 项"
+
+#: shell/src/ctl_settings.rs:395
+msgid "Cheip OS is made with people who port it to their phones, build apps, translate and test. Thank you!"
+msgstr "感谢所有为 Cheip OS 适配设备、开发应用、翻译和测试的贡献者！"
+
+#: shell/src/ctl_settings.rs:567
+msgid "Off, on %1"
+msgstr "已关闭，将于 %1 开启"
+
+#: shell/src/ctl_settings.rs:646
+msgid "Wi-Fi on"
+msgstr "Wi-Fi 已开启"
+
+#: shell/src/ctl_settings.rs:648
+msgid "Restart the Wi-Fi chip"
+msgstr "重启 Wi-Fi 芯片"
+
+#: shell/src/ctl_settings.rs:648
+msgid "It is not answering: no networks can be found"
+msgstr "芯片无响应，无法查找网络"
+
+#: shell/src/ctl_settings.rs:654
+msgid "Use data over the mobile network"
+msgstr "通过移动网络使用数据"
+
+#: shell/src/ctl_settings.rs:654
+msgid "Needs a modem driver"
+msgstr "需要调制解调器驱动"
+
+#: shell/src/ctl_settings.rs:655
+msgid "Turns off all radios"
+msgstr "关闭所有无线通信"
+
+#: shell/src/ctl_settings.rs:656
+msgid "Hotspot"
+msgstr "热点"
+
+#: shell/src/ctl_settings.rs:656
+msgid "Needs mobile data and tethering support"
+msgstr "需要移动数据和网络共享支持"
+
+#: shell/src/ctl_settings.rs:657
+msgid "SIM"
+msgstr "SIM 卡"
+
+#: shell/src/ctl_settings.rs:658
+msgid "Carrier"
+msgstr "运营商"
+
+#: shell/src/ctl_settings.rs:658
+msgid "No SIM card found"
+msgstr "未检测到 SIM 卡"
+
+#: shell/src/ctl_settings.rs:659
+msgid "Signal"
+msgstr "信号"
+
+#: shell/src/ctl_settings.rs:659
+msgid "No signal"
+msgstr "无信号"
+
+#: shell/src/ctl_settings.rs:664
+msgid "Headphones, speakers and cars"
+msgstr "耳机、音箱和汽车"
+
+#: shell/src/ctl_settings.rs:669
+msgid "Paired devices"
+msgstr "已配对的设备"
+
+#: shell/src/ctl_settings.rs:671
+msgid "No paired devices"
+msgstr "暂无已配对的设备"
+
+#: shell/src/ctl_settings.rs:686
+msgid "Forget a device"
+msgstr "取消配对"
+
+#: shell/src/ctl_settings.rs:688
+msgid "Available devices"
+msgstr "可用设备"
+
+#: shell/src/ctl_settings.rs:694
+msgid "Searching…"
+msgstr "正在搜索…"
+
+#: shell/src/ctl_settings.rs:694
+msgid "Pair new device"
+msgstr "配对新设备"
+
+#: shell/src/ctl_settings.rs:694
+msgid "Put the device in pairing mode first"
+msgstr "请先让设备进入配对模式"
+
+#: shell/src/ctl_settings.rs:696
+msgid "USB"
+msgstr "USB"
+
+#: shell/src/ctl_settings.rs:697
+msgid "File transfer"
+msgstr "文件传输"
+
+#: shell/src/ctl_settings.rs:697
+msgid "Your folders on the computer, over the cable"
+msgstr "通过数据线在电脑上访问文件夹"
+
+#: shell/src/ctl_settings.rs:701
+msgid "Recently opened"
+msgstr "最近打开"
+
+#: shell/src/ctl_settings.rs:703
+msgid "Android app"
+msgstr "安卓应用"
+
+#: shell/src/ctl_settings.rs:703
+msgid "System app"
+msgstr "系统应用"
+
+#: shell/src/ctl_settings.rs:706
+msgid "No apps opened yet"
+msgstr "尚未打开过应用"
+
+#: shell/src/ctl_settings.rs:709 shell/src/ctl_settings.rs:709
+msgid "See all %1 apps"
+msgstr "查看全部 %1 个应用"
+
+#: shell/src/ctl_settings.rs:710
+msgid "Waydroid layer"
+msgstr "Waydroid 环境"
+
+#: shell/src/ctl_settings.rs:717
+msgid "System app  ·  version %1"
+msgstr "系统应用  ·  版本 %1"
+
+#: shell/src/ctl_settings.rs:725
+msgid "Silences calls and alerts"
+msgstr "将来电和提醒设为静音"
+
+#: shell/src/ctl_settings.rs:746
+msgid "3-button or gesture navigation"
+msgstr "三键或手势导航"
+
+#: shell/src/ctl_settings.rs:752
+msgid "Makes everything on the screen smaller or larger"
+msgstr "缩小或放大屏幕上的所有内容"
+
+#: shell/src/ctl_settings.rs:753
+msgid "Turn the screen off after a while"
+msgstr "闲置一段时间后关闭屏幕"
+
+#: shell/src/ctl_settings.rs:754
+msgid "Dynamic, 30 or 60 fps (more on faster screens)"
+msgstr "动态、30 或 60 帧/秒（高刷新率屏幕可更高）"
+
+#: shell/src/ctl_settings.rs:760
+msgid "Use Night Light"
+msgstr "使用夜间护眼"
+
+#: shell/src/ctl_settings.rs:760
+msgid "Tints the screen amber, easier on the eyes at night"
+msgstr "将屏幕调为暖色，夜间观看更舒适"
+
+#: shell/src/ctl_settings.rs:761
+msgid "Intensity"
+msgstr "强度"
+
+#: shell/src/ctl_settings.rs:762
+msgid "Schedule"
+msgstr "定时"
+
+#: shell/src/ctl_settings.rs:763
+msgid "Turn on by itself"
+msgstr "自动开启"
+
+#: shell/src/ctl_settings.rs:766
+msgid "Sunset and sunrise where the Weather app shows you"
+msgstr "使用天气应用所示地点的日落和日出时间"
+
+#: shell/src/ctl_settings.rs:771 shell/src/ctl_settings.rs:771
+msgid "Instant transitions, smoother on this phone"
+msgstr "立即切换，在此手机上更流畅"
+
+#: shell/src/ctl_settings.rs:774
+msgid "Device unlock"
+msgstr "设备解锁"
+
+#: shell/src/ctl_settings.rs:775 shell/src/ctl_settings.rs:780
+msgid "Lock screen"
+msgstr "锁屏界面"
+
+#: shell/src/ctl_settings.rs:776
+msgid "Saved passwords"
+msgstr "已保存的密码"
+
+#: shell/src/ctl_settings.rs:776
+msgid "Kept encrypted, but with no PIN or pattern anyone holding the unlocked storage can open them. Set a screen lock to protect them"
+msgstr "密码已加密。若未设置 PIN 码或图案，任何能访问已解锁存储的人都可查看密码。请设置屏幕锁以保护密码。"
+
+#: shell/src/ctl_settings.rs:776
+msgid "Encrypted, opened only by your PIN or pattern after a restart"
+msgstr "密码已加密，重启后只能使用 PIN 码或图案解锁"
+
+#: shell/src/ctl_settings.rs:777
+msgid "Privacy"
+msgstr "隐私"
+
+#: shell/src/ctl_settings.rs:778 shell/src/ctl_settings.rs:778
+msgid "No account, no ads, no tracking: nothing about you leaves the phone"
+msgstr "无需账号，无广告，不跟踪，个人信息仅保留在手机上"
+
+#: shell/src/ctl_settings.rs:781
+msgid "Screen lock"
+msgstr "屏幕锁定方式"
+
+#: shell/src/ctl_settings.rs:782
+msgid "Swipe"
+msgstr "滑动"
+
+#: shell/src/ctl_settings.rs:783
+msgid "PIN"
+msgstr "PIN 码"
+
+#: shell/src/ctl_settings.rs:784
+msgid "Pattern"
+msgstr "图案"
+
+#: shell/src/ctl_settings.rs:786
+msgid "Left shortcut"
+msgstr "左侧快捷方式"
+
+#: shell/src/ctl_settings.rs:787
+msgid "Right shortcut"
+msgstr "右侧快捷方式"
+
+#: shell/src/ctl_settings.rs:789
+msgid "On the lock screen"
+msgstr "在锁屏界面上"
+
+#: shell/src/ctl_settings.rs:793
+msgid "Use location"
+msgstr "使用定位"
+
+#: shell/src/ctl_settings.rs:793
+msgid "GPS of the modem"
+msgstr "调制解调器的 GPS"
+
+#: shell/src/ctl_settings.rs:793
+msgid "Works once the modem starts"
+msgstr "调制解调器启动后可用"
+
+#: shell/src/ctl_settings.rs:794
+msgid "Weather finds places by name, without location"
+msgstr "天气可按名称查找地点，无需定位"
+
+#: shell/src/ctl_settings.rs:800
+msgid "Languages"
+msgstr "语言"
+
+#: shell/src/ctl_settings.rs:801 shell/src/ctl_settings.rs:801 shell/src/ctl_settings.rs:887
+msgid "Press power twice"
+msgstr "双击电源键"
+
+#: shell/src/ctl_settings.rs:802
+msgid "Vibration, key popup"
+msgstr "振动、按键弹窗"
+
+#: shell/src/ctl_settings.rs:803
+msgid "Date & time"
+msgstr "日期和时间"
+
+#: shell/src/ctl_settings.rs:807 shell/src/ctl_settings.rs:807
+msgid "RAM swap: %1"
+msgstr "内存交换空间为 %1"
+
+#: shell/src/ctl_settings.rs:808
+msgid "More apps stay open: memory they are not using is compressed in RAM. Fast, nothing written to storage"
+msgstr "压缩暂时闲置的内存，让更多应用保持打开。速度快且不会写入存储设备"
+
+#: shell/src/ctl_settings.rs:809
+msgid "RAM"
+msgstr "运行内存"
+
+#: shell/src/ctl_settings.rs:809 shell/src/ctl_settings.rs:809 shell/src/ctl_settings.rs:811
+msgid "%1 of %2 MB in use"
+msgstr "已用 %1 MB，共 %2 MB"
+
+#: shell/src/ctl_settings.rs:811
+msgid "RAM swap now"
+msgstr "当前交换空间"
+
+#: shell/src/ctl_settings.rs:811 shell/src/ctl_settings.rs:812
+msgid " (%1 MB compressed in RAM + %2 MB on storage)"
+msgstr " （内存压缩 %1 MB，存储设备 %2 MB）"
+
+#: shell/src/ctl_settings.rs:811 shell/src/ctl_settings.rs:812
+msgid " (compressed in RAM)"
+msgstr " （在内存中压缩）"
+
+#: shell/src/ctl_settings.rs:811
+msgid "Not running: move the slider to start it"
+msgstr "尚未运行，移动滑块启动"
+
+#: shell/src/ctl_settings.rs:817
+msgid "Performance"
+msgstr "性能"
+
+#: shell/src/ctl_settings.rs:819 shell/src/ctl_settings.rs:819
+msgid "slower graphics, until you turn it off"
+msgstr "关闭前图形性能会降低"
+
+#: shell/src/ctl_settings.rs:825 shell/src/ctl_settings.rs:825
+msgid "CPU top speed: %1"
+msgstr "CPU 最高频率为 %1"
+
+#: shell/src/ctl_settings.rs:825 shell/src/ctl_settings.rs:825
+msgid " (overclock)"
+msgstr " （超频）"
+
+#: shell/src/ctl_settings.rs:829 shell/src/ctl_settings.rs:831
+msgid "Overclock"
+msgstr "超频"
+
+#: shell/src/ctl_settings.rs:829 shell/src/ctl_settings.rs:829
+msgid "Turned off: the phone restarted while testing it"
+msgstr "已关闭，手机在测试时重启"
+
+#: shell/src/ctl_settings.rs:829
+msgid "Faster top speeds for this processor. Warmer, more battery; turns itself off after a crash"
+msgstr "提高处理器最高频率，增加发热和耗电。系统崩溃后将自动关闭"
+
+#: shell/src/ctl_settings.rs:831
+msgid "Not available on this processor"
+msgstr "此处理器不支持"
+
+#: shell/src/ctl_settings.rs:836 shell/src/ctl_settings.rs:924
+msgid "Processor"
+msgstr "处理器"
+
+#: shell/src/ctl_settings.rs:837
+msgid "Cores"
+msgstr "核心"
+
+#: shell/src/ctl_settings.rs:838
+msgid "Graphics"
+msgstr "图形处理器"
+
+#: shell/src/ctl_settings.rs:846
+msgid "Graphics overclock"
+msgstr "图形超频"
+
+#: shell/src/ctl_settings.rs:846 shell/src/ctl_settings.rs:846 shell/src/ctl_settings.rs:849
+msgid "Not safe on this phone yet: it could stop it from starting"
+msgstr "此手机上尚不安全，可能导致无法开机"
+
+#: shell/src/ctl_settings.rs:846 shell/src/ctl_settings.rs:846 shell/src/ctl_settings.rs:851
+msgid "Not available on this phone yet"
+msgstr "此手机暂不支持"
+
+#: shell/src/ctl_settings.rs:849 shell/src/ctl_settings.rs:851 shell/src/ctl_settings.rs:853
+msgid "Deep sleep"
+msgstr "深度休眠"
+
+#: shell/src/ctl_settings.rs:853 shell/src/ctl_settings.rs:853
+msgid "On: the processor rests between tasks (%1)"
+msgstr "已开启，处理器在任务间隙休眠（%1）"
+
+#: shell/src/ctl_settings.rs:858
+msgid "Sleep with the screen off"
+msgstr "熄屏时休眠"
+
+#: shell/src/ctl_settings.rs:858
+msgid "Much longer battery. Messages and notifications arrive when the phone wakes up"
+msgstr "显著延长续航。手机唤醒后才会收到信息和通知"
+
+#: shell/src/ctl_settings.rs:861
+msgid "More"
+msgstr "更多"
+
+#: shell/src/ctl_settings.rs:862 shell/src/ctl_settings.rs:903
+msgid "Reset options"
+msgstr "重置选项"
+
+#: shell/src/ctl_settings.rs:866 shell/src/ctl_settings.rs:908
+msgid "Developer options"
+msgstr "开发者选项"
+
+#: shell/src/ctl_settings.rs:866
+msgid "Frame rate, test updates"
+msgstr "帧率、测试版更新"
+
+#: shell/src/ctl_settings.rs:870 shell/src/system.rs:1723
+msgid "Restart into Windows Phone"
+msgstr "重启进入 Windows Phone"
+
+#: shell/src/ctl_settings.rs:870
+msgid "Tap again to restart now"
+msgstr "再次点按立即重启"
+
+#: shell/src/ctl_settings.rs:870
+msgid "Windows starts first after this"
+msgstr "此后优先启动 Windows"
+
+#: shell/src/ctl_settings.rs:886
+msgid "Quick actions"
+msgstr "快捷操作"
+
+#: shell/src/ctl_settings.rs:887 shell/src/ctl_settings.rs:887
+msgid "Opens: %1"
+msgstr "打开 %1"
+
+#: shell/src/ctl_settings.rs:894
+msgid "Set time automatically"
+msgstr "自动设置时间"
+
+#: shell/src/ctl_settings.rs:894
+msgid "From the internet, when there is a connection"
+msgstr "联网时从互联网获取时间"
+
+#: shell/src/ctl_settings.rs:897
+msgid "Set date and time"
+msgstr "设置日期和时间"
+
+#: shell/src/ctl_settings.rs:900
+msgid "Use 24-hour format"
+msgstr "使用 24 小时制"
+
+#: shell/src/ctl_settings.rs:904
+msgid "Reset Wi-Fi, mobile & Bluetooth"
+msgstr "重置 Wi-Fi、移动网络和蓝牙"
+
+#: shell/src/ctl_settings.rs:904
+msgid "Forget saved networks and paired devices"
+msgstr "忘记已保存的网络和配对设备"
+
+#: shell/src/ctl_settings.rs:905
+msgid "Reset app preferences"
+msgstr "重置应用偏好设置"
+
+#: shell/src/ctl_settings.rs:905
+msgid "Settings go back to their defaults, some after a restart. The screen lock stays"
+msgstr "恢复默认设置，部分更改在重启后生效。保留屏幕锁"
+
+#: shell/src/ctl_settings.rs:909
+msgid "Show frame rate"
+msgstr "显示帧率"
+
+#: shell/src/ctl_settings.rs:909
+msgid "Frames per second and renderer, in a corner"
+msgstr "在屏幕角落显示帧率和渲染器"
+
+#: shell/src/ctl_settings.rs:910
+msgid "Test updates"
+msgstr "测试版更新"
+
+#: shell/src/ctl_settings.rs:910
+msgid "New builds first, may have bugs"
+msgstr "优先获取新版本，可能存在问题"
+
+#: shell/src/ctl_settings.rs:911
+msgid "USB repair access"
+msgstr "USB 维修访问"
+
+#: shell/src/ctl_settings.rs:911
+msgid "Lets the Cheip OS developer connect over the USB cable with his key, to fix this phone. From the next start"
+msgstr "允许 Cheip OS 开发者使用其密钥通过 USB 连接并维修此手机。下次开机后生效"
+
+#: shell/src/ctl_settings.rs:921
+msgid "This device"
+msgstr "此设备"
+
+#: shell/src/ctl_settings.rs:922 shell/src/ctl_settings.rs:1495
+msgid "Device name"
+msgstr "设备名称"
+
+#: shell/src/ctl_settings.rs:923
+msgid "Model"
+msgstr "型号"
+
+#: shell/src/ctl_settings.rs:924 shell/src/ctl_settings.rs:924
+msgid "%1 cores, up to %2"
+msgstr "%1 核，最高 %2"
+
+#: shell/src/ctl_settings.rs:924 shell/src/ctl_settings.rs:924
+msgid "%1 cores"
+msgstr "%1 核"
+
+#: shell/src/ctl_settings.rs:927
+msgid "Screen"
+msgstr "屏幕"
+
+#: shell/src/ctl_settings.rs:928
+msgid "Software"
+msgstr "软件"
+
+#: shell/src/ctl_settings.rs:929
+msgid "Cheip OS version"
+msgstr "Cheip OS 版本"
+
+#: shell/src/ctl_settings.rs:931
+msgid "Kernel"
+msgstr "内核"
+
+#: shell/src/ctl_settings.rs:932
+msgid "Build number"
+msgstr "版本号"
+
+#: shell/src/ctl_settings.rs:952
+msgid "1 app"
+msgstr "1 个应用"
+
+#: shell/src/ctl_settings.rs:952
+msgid "%1 apps"
+msgstr "%1 个应用"
+
+#: shell/src/ctl_settings.rs:972
+msgid "%1, the largest is %2 (%3)"
+msgstr "%1，最大的是 %2（%3）"
+
+#: shell/src/ctl_settings.rs:993 shell/src/ctl_settings.rs:1011
+msgid "Pictures, camera and videos"
+msgstr "图片、相机和视频"
+
+#: shell/src/ctl_settings.rs:994 shell/src/ctl_settings.rs:1012
+msgid "Songs and recordings"
+msgstr "歌曲和录音"
+
+#: shell/src/ctl_settings.rs:995 shell/src/ctl_settings.rs:1013
+msgid "Documents and other files"
+msgstr "文档和其他文件"
+
+#: shell/src/ctl_settings.rs:996 shell/src/ctl_settings.rs:1014
+msgid "The Downloads folder"
+msgstr "下载文件夹"
+
+#: shell/src/ctl_settings.rs:998 shell/src/ctl_settings.rs:1015
+msgid "The Android system images"
+msgstr "安卓系统镜像"
+
+#: shell/src/ctl_settings.rs:1002 shell/src/ctl_settings.rs:1016
+msgid "Cheip OS, caches and app settings"
+msgstr "Cheip OS、缓存和应用设置"
+
+#: shell/src/ctl_settings.rs:1009
+msgid "6 apps, the largest is WhatsApp (412.0 MB)"
+msgstr "6 个应用，最大的是 WhatsApp（412.0 MB）"
+
+#: shell/src/ctl_settings.rs:1010
+msgid "Foot, Mousepad"
+msgstr "Foot、Mousepad"
+
+#: shell/src/ctl_settings.rs:1055
+msgid "%1 free"
+msgstr "%1 可用"
+
+#: shell/src/ctl_settings.rs:1223
+msgid "Start Android (open any Android app) to see and change what this app may use"
+msgstr "请启动安卓（打开任意安卓应用）以查看和更改此应用的权限"
+
+#: shell/src/ctl_settings.rs:1226
+msgid "Reading from Android…"
+msgstr "正在读取安卓数据…"
+
+#: shell/src/ctl_settings.rs:1239
+msgid "Android did not answer. Open the app once and come back"
+msgstr "安卓未响应。请打开该应用一次，然后返回"
+
+#: shell/src/ctl_settings.rs:1515
+msgid "Wi-Fi did not come back: restart the phone"
+msgstr "Wi-Fi 未恢复，请重启手机"
+
+#: shell/src/ctl_settings.rs:629
+msgid "Screen lock: swipe"
+msgstr "屏幕锁定方式为滑动"
+
+#: shell/src/ctl_settings.rs:1290
+msgid "Android did not change it"
+msgstr "安卓未接受此更改"
+
+#: shell/src/ctl_settings.rs:1306
+msgid "Letters and numbers only"
+msgstr "只能使用字母和数字"
+
+#: shell/src/ctl_settings.rs:1504
+msgid "Developer options are already on"
+msgstr "开发者选项已开启"
+
+#: shell/src/ctl_settings.rs:1508
+msgid "Developer options are on, in Settings > System"
+msgstr "开发者选项已开启，可在设置的“系统”中查看"
+
+#: shell/src/ctl_settings.rs:1595
+msgid "Saved Wi-Fi networks and paired devices forgotten"
+msgstr "已忘记保存的 Wi-Fi 网络和配对设备"
+
+#: shell/src/ctl_settings.rs:1609
+msgid "App preferences reset, some apply after a restart"
+msgstr "已重置应用偏好设置，部分更改在重启后生效"
+
+#: shell/src/ctl_settings.rs:1623
+msgid "All data erased"
+msgstr "所有数据已清除"
+
+#: shell/src/ctl_settings.rs:1255
+msgid "Cheip phone"
+msgstr "Cheip 手机"
+
+#: shell/src/ctl_settings.rs:773
+msgid "Security & privacy"
+msgstr "安全和隐私"
+
+#: shell/src/ctl_share.rs:101
+msgid "This app did not take it. The text is copied: paste it there"
+msgstr "应用未接收文本。内容已复制，请在应用中粘贴"
+
+#: shell/src/ctl_weather.rs:211
+msgid "No connection to the weather service. Showing the last forecast"
+msgstr "无法连接天气服务，正在显示上次的预报"
+
+#: shell/src/ctl_weather.rs:388
+msgid "No GPS signal yet. Try outside or near a window, then tap again"
+msgstr "尚无 GPS 信号，请到户外或窗边再点按重试"
+
+#: shell/src/lib.rs:135
+msgid "Sesto Calende"
+msgstr "塞斯托卡伦德"
+
+#: shell/src/lib.rs:136
+msgid "Mostly sunny"
+msgstr "大部晴朗"
+
+#: shell/src/system.rs:1307
+msgid "%1 of %2 cores, up to %3"
+msgstr "%1 / %2 核，最高 %3"
+
+#: shell/src/system.rs:1722
+msgid "restart the phone"
+msgstr "重启手机"
+
+#: shell/src/system.rs:1724
+msgid "headphones and a phone number"
+msgstr "耳机和电话号码"
+
+#: shell/src/system.rs:1725
+msgid "This phone has a 32-bit processor"
+msgstr "此手机使用 32 位处理器"
+
+
+#: shell/src/ctl_clock.rs shell/src/controller.rs
+msgid "Tomorrow"
+msgstr "明天"
+
+#: shell/src/ctl_clock.rs
+msgid "Your time zone"
+msgstr "本地时区"

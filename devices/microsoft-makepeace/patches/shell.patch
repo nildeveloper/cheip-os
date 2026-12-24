@@ -1,0 +1,2464 @@
+diff --git a/apps/maps/src/ui.rs b/apps/maps/src/ui.rs
+index d9f5971..57f2099 100644
+--- a/apps/maps/src/ui.rs
++++ b/apps/maps/src/ui.rs
+@@ -21,6 +21,8 @@ use crate::{MapLabel, MapMark, MapPlace, MapStep, MapTile, Maps};
+ /// What the system gives the app: position, voice, language
+ pub struct Host {
+     pub location: fn() -> Option<(f64, f64)>,
++    pub epoch: fn() -> Option<usize>,
++    pub wifi: fn(usize) -> Result<(f64, f64), &'static str>,
+     /// the screen is on (with it off the map asks for no position, unless guiding)
+     pub awake: fn() -> bool,
+     pub gps_on: fn() -> bool,
+@@ -525,7 +527,7 @@ fn location_loop(ui: &Win) {
+                 let w = w.clone();
+                 let _ = slint::invoke_from_event_loop(move || {
+                     if let Some(ui) = w.upgrade() {
+-                        fix(&ui, p);
++                        if (h.gps_on)() { fix(&ui, p); }
+                     }
+                 });
+             }
+@@ -924,7 +926,7 @@ pub fn wire(ui: &Win) {
+         let Some(ui) = w.upgrade() else { return };
+         let m = ui.global::<Maps>();
+         let Some(h) = HOST.get() else { return };
+-        if !(h.gps_on)() {
++        if !(h.gps_on)() || (st().borrow().me.is_none() && (h.net_ok)()) {
+             m.set_gps_ask(true);
+             return;
+         }
+@@ -943,11 +945,39 @@ pub fn wire(ui: &Win) {
+         }
+     });
+     let w = ui.as_weak();
+-    m.on_gps_allow(move || {
++    m.on_gps_allow(move |wifi| {
+         let Some(ui) = w.upgrade() else { return };
+         ui.global::<Maps>().set_gps_ask(false);
+         if let Some(h) = HOST.get() {
+             (h.gps_enable)(&ui);
++            if wifi {
++                if !(h.net_ok)() {
++                    toast(&ui, &tr("Network is turned off for Maps in Settings > Apps"));
++                    return;
++                }
++                let Some(epoch) = (h.epoch)() else { return };
++                let weak = ui.as_weak();
++                std::thread::spawn(move || {
++                    let result = (h.wifi)(epoch);
++                    let _ = slint::invoke_from_event_loop(move || {
++                        let Some(ui) = weak.upgrade() else { return };
++                        let m = ui.global::<Maps>();
++                        m.set_locating(false);
++                        if (h.epoch)() != Some(epoch) || !(h.net_ok)() { return; }
++                        let waiting = st().borrow().me.is_none();
++                        match result {
++                            Ok((lat, lon)) if waiting => {
++                                m.set_want_locate(false);
++                                m.set_follow(false);
++                                go_to(&ui, lat, lon, Some(15.0));
++                                toast(&ui, "Approximate Wi-Fi location");
++                            }
++                            Err(msg) if waiting => toast(&ui, msg),
++                            _ => {}
++                        }
++                    });
++                });
++            }
+         }
+         let m = ui.global::<Maps>();
+         m.set_locating(true);
+diff --git a/apps/maps/ui/app.slint b/apps/maps/ui/app.slint
+index 5724949..dc92812 100644
+--- a/apps/maps/ui/app.slint
++++ b/apps/maps/ui/app.slint
+@@ -97,7 +97,7 @@ export global Maps {
+     // a factor, and the point that stays still (from the centre of the view)
+     callback zoom-by(float, float, float);
+     callback locate();
+-    callback gps-allow();
++    callback gps-allow(bool);
+     callback search(string);
+     callback pick(int);
+     // a kind of place around you: restaurants, cafés... (index of the chip)
+@@ -537,12 +537,12 @@ export component MapsApp inherits Rectangle {
+         background: #00000090;
+         TouchArea { clicked => { Maps.gps-ask = false; } }
+         Rectangle {
+-            width: min(parent.width - 48px, 420px); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; height: 200px; border-radius: 28px; background: Theme.container-high;
++            width: min(parent.width - 48px, 420px); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; height: 226px; border-radius: 28px; background: Theme.container-high;
+             TouchArea { }
+-            Text { x: 24px; y: 24px; width: parent.width - 48px; text: @tr("Turn on location?"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; }
+-            Text { x: 24px; y: 62px; width: parent.width - 48px; text: @tr("Maps shows where you are and guides you from there. The position stays on the phone."); wrap: word-wrap; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; }
+-            Pill { x: parent.width - self.width - 20px; y: parent.height - 64px; label: @tr("Turn on"); clicked => { Maps.gps-allow(); } }
+-            Pill { x: parent.width - self.width - 150px; y: parent.height - 64px; solid: false; label: @tr("Not now"); clicked => { Maps.gps-ask = false; } }
++            Text { x: 24px; y: 24px; width: parent.width - 48px; text: @tr("Choose location"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; }
++            Text { x: 24px; y: 62px; width: parent.width - 48px; text: @tr("Turn on location. Wi-Fi sends nearby hotspot IDs and signal levels to BeaconDB once. Tap outside to cancel."); wrap: word-wrap; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; }
++            Pill { x: parent.width - self.width - 20px; y: parent.height - 64px; label: @tr("Wi-Fi once"); clicked => { Maps.gps-allow(true); } }
++            Pill { x: 16px; y: parent.height - 64px; solid: false; label: @tr("GPS only"); clicked => { Maps.gps-allow(false); } }
+         }
+     }
+     if Maps.toast != "": Rectangle {
+diff --git a/shell/src/camera.rs b/shell/src/camera.rs
+index b6bcb35..96749a3 100644
+--- a/shell/src/camera.rs
++++ b/shell/src/camera.rs
+@@ -90,8 +90,12 @@ impl CamInfo {
+ /// (the camera sensors; the camss blocks have none). Rear first, the main
+ /// lens before the others.
+ pub fn list() -> Vec<CamInfo> {
+-    let mut out = Vec::new();
+-    let Ok(dir) = std::fs::read_dir("/sys/class/video4linux") else { return out };
++    list_from(Path::new("/sys/class/video4linux"), Path::new("/dev"))
++}
++
++fn list_from(sys: &Path, dev: &Path) -> Vec<CamInfo> {
++    let mut out: Vec<CamInfo> = Vec::new();
++    let Ok(dir) = std::fs::read_dir(sys) else { return out };
+     for e in dir.flatten() {
+         let name = e.file_name().to_string_lossy().to_string();
+         if !name.starts_with("v4l-subdev") {
+@@ -107,7 +111,16 @@ pub fn list() -> Vec<CamInfo> {
+             .and_then(|c| c.split(|b| *b == 0).next().map(|s| String::from_utf8_lossy(s).to_string()))
+             .map(|c| c.rsplit(',').next().unwrap_or("").to_string())
+             .unwrap_or_default();
+-        let max = max_size(&Path::new("/dev").join(&name)).unwrap_or((0, 0));
++        let max = max_size(&dev.join(&name)).unwrap_or((0, 0));
++        // One CCS sensor can expose its pixel array, binner and scaler
++        // under the same firmware path. libcamera names one camera by
++        // that path. Keep the largest enumerated size across aliases.
++        if let Some(cam) = out.iter_mut().find(|cam| cam.id == id) {
++            if u64::from(max.0) * u64::from(max.1) > u64::from(cam.max.0) * u64::from(cam.max.1) {
++                cam.max = max;
++            }
++            continue;
++        }
+         out.push(CamInfo { id, front: orient == 0, rotation: read_u32(&node.join("rotation")).unwrap_or(0) % 360, model, max, dev: None });
+     }
+     // Where the pictures of every camera come out turned (#265: the device
+@@ -152,8 +165,9 @@ fn max_size(dev: &Path) -> Option<(u32, u32)> {
+     #[repr(C)]
+     #[derive(Default)]
+     struct CodeEnum {
+-        index: u32,
++        // v4l2_subdev_mbus_code_enum uses pad first, unlike SizeEnum.
+         pad: u32,
++        index: u32,
+         code: u32,
+         which: u32,
+         flags: u32,
+@@ -292,25 +306,6 @@ pub fn latest() -> Option<PathBuf> {
+     best.map(|(_, p)| p)
+ }
+ 
+-/// The torch/flash LED (white:flash on the G8X), with its top brightness
+-pub fn torch_led() -> Option<(PathBuf, u32)> {
+-    let rd = std::fs::read_dir("/sys/class/leds").ok()?;
+-    for e in rd.flatten() {
+-        let n = e.file_name().to_string_lossy().to_lowercase();
+-        if n.contains("flash") || n.contains("torch") {
+-            let max = std::fs::read_to_string(e.path().join("max_brightness")).ok()?.trim().parse().ok()?;
+-            return Some((e.path(), max));
+-        }
+-    }
+-    None
+-}
+-
+-pub fn set_torch(on: bool) {
+-    if let Some((p, max)) = torch_led() {
+-        let _ = std::fs::write(p.join("brightness"), if on { max.to_string() } else { "0".into() });
+-    }
+-}
+-
+ /// The middle of a frame at 16:9 (the sensor gives 4:3): the long side
+ /// stays, the short one is cut
+ pub fn crop_16_9(w: u32, h: u32, rgba: Vec<u8>) -> (u32, u32, Vec<u8>) {
+@@ -427,6 +422,8 @@ mod real {
+             }
+             let pipe = gst::Pipeline::new();
+             let src = source(cam)?;
++            // The software ISP may deliver RGB or YUV, not app-ready RGBA.
++            let convert = make("videoconvertscale")?;
+             let caps = make("capsfilter")?;
+             caps.set_property("caps", rgba_caps(1280, 960));
+             let sink = appsink(move |w, h, data| {
+@@ -434,7 +431,7 @@ mod real {
+                 let (zw, zh, zdata) = super::apply_zoom_rgba(w, h, data, super::zoom());
+                 on_frame(zw, zh, zdata)
+             });
+-            pipe.add_many([&src, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
++            pipe.add_many([&src, &convert, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+             let recording = rec.is_some();
+             if let Some(r) = rec {
+                 let tee = make("tee")?;
+@@ -484,7 +481,7 @@ mod real {
+                 let file = make("filesink")?;
+                 file.set_property("location", r.path.to_string_lossy().to_string());
+                 pipe.add_many([&tee, &q1, &q2, &vflip, &conv, &i420, &q_enc, &enc, &parse, &mux, &file]).map_err(|e| e.to_string())?;
+-                gst::Element::link_many([&src, &caps, &tee]).map_err(|e| e.to_string())?;
++                gst::Element::link_many([&src, &convert, &caps, &tee]).map_err(|e| e.to_string())?;
+                 gst::Element::link_many([&tee, &q1, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+                 // turned after the conversion: videoflip is several times
+                 // faster on I420 planes than on RGBA
+@@ -502,7 +499,7 @@ mod real {
+                     gst::Element::link_many([&asrc, &aconv, &ares, &acaps, &aq, &aenc, &mux]).map_err(|e| e.to_string())?;
+                 }
+             } else {
+-                gst::Element::link_many([&src, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
++                gst::Element::link_many([&src, &convert, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+             }
+             pipe.set_state(gst::State::Playing).map_err(|e| format!("camera did not start: {e}"))?;
+             Ok(Preview { pipe, recording, started: Instant::now() })
+@@ -549,7 +546,7 @@ mod real {
+             if !media::gst_ready() {
+                 return Err("GStreamer not available".into());
+             }
+-            let (mw, mh) = if cam.max.0 > 0 { cam.max } else { (1280, 960) };
++            let (mw, mh) = if cam.max.0 >= 32 && cam.max.1 >= 16 { cam.max } else { (1280, 960) };
+             if cam.dev.is_some() {
+                 // a camera with its own ISP gives its full size as it is
+                 return Self::try_size(cam, mw, mh, settle);
+@@ -569,11 +566,13 @@ mod real {
+         fn try_size(cam: &CamInfo, w: u32, h: u32, settle: u32) -> Result<(u32, u32, Vec<u8>), String> {
+             let pipe = gst::Pipeline::new();
+             let src = source(cam)?;
++            // Keep still size negotiation on the sensor. Never upscale a photo.
++            let convert = make("videoconvert")?;
+             let caps = make("capsfilter")?;
+             caps.set_property("caps", rgba_caps(w, h));
+             let sink = gst_app::AppSink::builder().max_buffers(2).drop(true).sync(false).build();
+-            pipe.add_many([&src, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+-            gst::Element::link_many([&src, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
++            pipe.add_many([&src, &convert, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
++            gst::Element::link_many([&src, &convert, &caps, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+             let stop = |p: &gst::Pipeline| {
+                 let _ = p.set_state(gst::State::Null);
+             };
+diff --git a/shell/src/controller.rs b/shell/src/controller.rs
+index 7e5476c..38a6ca2 100644
+--- a/shell/src/controller.rs
++++ b/shell/src/controller.rs
+@@ -699,6 +699,17 @@ pub fn apply_volumes(ui: &AppWindow) {
+ /// A system sound at volume v: the hardware goes up for it if needed, the
+ /// media level stays where it is
+ pub fn play_system(sound: crate::feedback::Sound, v: f32) {
++    // On Makepeace, a second mono playbin can reclaim the active BlueALSA PCM.
++    // Decide before changing the hardware gain or starting a feedback worker.
++    #[cfg(all(feature = "native", target_os = "linux", target_arch = "arm"))]
++    if matches!(sound, crate::feedback::Sound::Lock | crate::feedback::Sound::Unlock)
++        && ui_handle().is_some_and(|ui| ui.global::<crate::Audio>().get_playing()
++            || ui.global::<Files>().get_playing())
++        && crate::system::bluetooth_output().is_some()
++    {
++        eprintln!("cheip-audio: lock-tone=suppressed-a2dp");
++        return;
++    }
+     let v = v.clamp(0.0, 1.0);
+     if v <= 0.001 {
+         return;
+@@ -1860,6 +1871,19 @@ fn push_hw(ui: &AppWindow) {
+         s.set_cell_bars(0);
+         s.set_cell_tech("".into());
+     }
++    // Follow camera changes and driver timeouts without adding a timer.
++    if let Some(on) = crate::torch::state() {
++        if let Some(st) = shared() {
++            if let Ok(mut st) = st.try_borrow_mut() {
++                if st.live && st.toggle_on("torcia") != on {
++                    if let Some(t) = st.toggles.iter_mut().find(|t| t.id == "torcia") {
++                        t.on = on;
++                    }
++                    push_toggles(ui, &st);
++                }
++            }
++        }
++    }
+     s.set_wifi_connected(hw.has_wifi && hw.wifi_connected);
+     s.set_wifi_level(hw.wifi_level);
+     // wlan0 shows up after the shell starts (firmware loads late): the Wi-Fi
+@@ -1878,9 +1902,8 @@ fn push_hw(ui: &AppWindow) {
+     s.set_disk_used(hw.disk.0.clone().into());
+     s.set_disk_frac(hw.disk.1);
+     push_power(ui, &hw);
+-    // no bars without a SIM (nor before the modem is up)
+-    let sim_in = hw.modem.as_ref().map(|m| m.present && m.failed != "sim-missing").unwrap_or(false);
+-    s.set_has_cell(hw.has_cell && sim_in);
++    let registered = hw.modem.as_ref().is_some_and(|m| m.show_cell(hw.has_cell));
++    s.set_has_cell(registered && !crate::modem::AIRPLANE.load(std::sync::atomic::Ordering::Relaxed));
+     s.set_diag(hw.diag.clone().into());
+     let mut lines: Vec<SharedString> = hw.diag.split(" | ").map(|l| l.into()).collect();
+     if let Ok(k) = std::fs::read_to_string("/var/log/cheip-smp.txt") {
+@@ -3335,13 +3358,23 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
+             return;
+         }
+         if let Some(t) = s.toggles.iter_mut().find(|t| t.id == id.as_str()) {
+-            t.on = !t.on;
++            if !live || t.id != "torcia" {
++                t.on = !t.on;
++            }
+             if live {
+                 match t.id {
+                     "wifi" => sys::radio("wifi", t.on),
+                     "dati" => sys::radio("wwan", t.on),
+                     "bt" => sys::radio("bluetooth", t.on),
+-                    "torcia" => sys::set_torch(t.on),
++                    "torcia" => {
++                        let before = t.on;
++                        let want = !crate::torch::state().unwrap_or(before);
++                        let ok = crate::torch::set(crate::torch::Owner::Tile, want);
++                        t.on = crate::torch::state().unwrap_or(if ok { want } else { before });
++                        if !ok || t.on != want {
++                            toast(&ui, if want { "Flashlight unavailable" } else { "Check flashlight: off not confirmed" });
++                        }
++                    }
+                     "eco" => {
+                         let arg = if t.on { "on" } else { "off" };
+                         std::thread::spawn(move || {
+@@ -3354,6 +3387,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
+                     }
+                     "gps" => {
+                         let on = t.on;
++                        crate::modem::location_switch(on);
+                         std::thread::spawn(move || {
+                             crate::modem::set_location(on);
+                         });
+@@ -4298,13 +4332,11 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
+     });
+     push_standby(ui);
+     crate::ctl_battery::start();
+-    // device tree settings on test (deep sleep, graphics overclock): ten
+-    // minutes up and they are kept; and a read only scan of the I2C buses
+-    // for the phone report (where the light sensor sits)
++    // On RM-1096 sensors are described by DT. Never force-probe every
++    // adapter (including camera CCI and NFC) when an APDS node is missing.
+     if st.borrow().live {
+         std::thread::spawn(|| {
+             std::thread::sleep(std::time::Duration::from_secs(40));
+-            sys::helper(&["i2cscan"]);
+             let pending = ["ds-booted", "oc-gpu-booted"].iter().any(|f| std::path::Path::new(&format!("/var/lib/cheip/{f}")).exists());
+             if pending {
+                 std::thread::sleep(std::time::Duration::from_secs(560));
+@@ -4426,9 +4458,12 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
+                         sys::radio("all", false)
+                     }
+                     "gps" if on => {
+-                        std::thread::spawn(|| {
++                        crate::modem::location_switch(true);
++                        let epoch = crate::modem::location_epoch();
++                        std::thread::spawn(move || {
+                             // the modem comes up a while after the shell
+                             for _ in 0..20 {
++                                if crate::modem::location_epoch() != epoch { break; }
+                                 if crate::modem::set_location(true) {
+                                     break;
+                                 }
+diff --git a/shell/src/ctl_audio.rs b/shell/src/ctl_audio.rs
+index cf58066..9b945be 100644
+--- a/shell/src/ctl_audio.rs
++++ b/shell/src/ctl_audio.rs
+@@ -209,7 +209,13 @@ fn tick(ui: &AppWindow) {
+     }
+     let (pos, dur, ev) = PLAYER.with(|p| {
+         let p = p.borrow();
+-        p.as_ref().map(|p| (p.position(), p.duration(), p.poll())).unwrap_or((0, 0, Event::None))
++        let Some(p) = p.as_ref() else { return (0, 0, Event::None) };
++        #[cfg(feature = "native")]
++        if let Err(e) = p.check_route() {
++            eprintln!("cheip-audio: reopen failed");
++            return (0, 0, Event::Error(e));
++        }
++        (p.position(), p.duration(), p.poll())
+     });
+     if pos > 0 {
+         a.set_buffering(false);
+@@ -220,6 +226,10 @@ fn tick(ui: &AppWindow) {
+     match ev {
+         Event::Eos => next(ui, 1),
+         Event::Error(e) => {
++            PLAYER.with(|p| {
++                if let Some(pl) = p.borrow_mut().as_mut() { pl.stop(); }
++            });
++            eprintln!("cheip-audio: playback stopped on error");
+             a.set_playing(false);
+             a.set_buffering(false);
+             controller::toast(ui, &format!("Playback stopped: {}", e.chars().take(60).collect::<String>()));
+diff --git a/shell/src/ctl_bright.rs b/shell/src/ctl_bright.rs
+index deca841..9f197c3 100644
+--- a/shell/src/ctl_bright.rs
++++ b/shell/src/ctl_bright.rs
+@@ -13,15 +13,22 @@ thread_local! {
+     static QUICK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+ }
+ 
+-fn iio_dir() -> Option<std::path::PathBuf> {
+-    std::fs::read_dir("/sys/bus/iio/devices").ok()?.flatten().map(|e| e.path()).find(|p| p.join("in_illuminance_input").exists() || p.join("in_illuminance_raw").exists())
++fn iio_lux(dir: &std::path::Path) -> Option<f32> {
++    // The TSL2772 driver exports APDS9930 light as indexed channel zero.
++    ["in_illuminance_input", "in_illuminance0_input", "in_illuminance_raw"]
++        .iter()
++        .find_map(|file| {
++            let value = std::fs::read_to_string(dir.join(file)).ok()?.trim().parse::<f32>().ok()?;
++            (value.is_finite() && value >= 0.0).then_some(value)
++        })
+ }
+ 
+ /// Lux from IIO, else from iio-sensor-proxy (a DSP's light sensor)
+ fn lux() -> Option<f32> {
+-    let Some(dir) = iio_dir() else { return crate::sensorproxy::light_lux() };
+-    let read = |f: &str| std::fs::read_to_string(dir.join(f)).ok().and_then(|v| v.trim().parse::<f32>().ok());
+-    read("in_illuminance_input").or_else(|| read("in_illuminance_raw"))
++    std::fs::read_dir("/sys/bus/iio/devices")
++        .ok()
++        .and_then(|entries| entries.flatten().find_map(|entry| iio_lux(&entry.path())))
++        .or_else(crate::sensorproxy::light_lux)
+ }
+ 
+ /// 0..1 from the light (lux) or the clock
+diff --git a/shell/src/ctl_camera.rs b/shell/src/ctl_camera.rs
+index 4dcdf40..98ab61a 100644
+--- a/shell/src/ctl_camera.rs
++++ b/shell/src/ctl_camera.rs
+@@ -22,6 +22,7 @@ static REC_AUDIO: AtomicBool = AtomicBool::new(true);
+ #[derive(Default)]
+ struct St {
+     cams: Vec<CamInfo>,
++    discovery: Discovery,
+     idx: usize,
+     /// The rear lens to go back to from the front camera
+     rear: usize,
+@@ -87,7 +88,15 @@ fn push_labels(ui: &AppWindow, s: &St) {
+         c.set_lenses(slint::ModelRc::new(slint::VecModel::from(labels)));
+     }
+     c.set_can_flip(s.cams.iter().any(|c| c.front) && rears > 0);
+-    c.set_has_flash(!cam.front && camera::torch_led().is_some());
++    c.set_has_flash(!cam.front && crate::torch::available());
++}
++
++fn camera_light(on: bool) -> bool {
++    let ok = crate::torch::set(crate::torch::Owner::Camera, on);
++    if !ok {
++        crate::controller::toast_any(if on { "Flashlight unavailable" } else { "Check flashlight: off not confirmed" });
++    }
++    ok
+ }
+ 
+ fn stop_preview(s: &mut St) {
+@@ -102,7 +111,8 @@ fn stop_all(ui: &AppWindow, s: &mut St) {
+         stop_recording(ui, s);
+     }
+     stop_preview(s);
+-    camera::set_torch(false);
++    camera_light(false);
++    ui.global::<Cam>().set_flash(0);
+     ui.global::<Cam>().set_live(false);
+ }
+ 
+@@ -122,11 +132,13 @@ fn start_preview(ui: &AppWindow, s: &mut St) {
+             s.retry_at = None;
+             let c = ui.global::<Cam>();
+             c.set_message("".into());
+-            if c.get_flash() == 2 && !cam.front {
+-                camera::set_torch(true);
++            if c.get_flash() == 2 && !cam.front && !camera_light(true) {
++                c.set_flash(0);
+             }
+         }
+         Err(e) => {
++            camera_light(false);
++            ui.global::<Cam>().set_flash(0);
+             eprintln!("camera: {e}");
+             ui.global::<Cam>().set_message(format!("Camera not ready: {e}").into());
+             s.retry_at = Some(Instant::now() + Duration::from_secs(3));
+@@ -134,7 +146,14 @@ fn start_preview(ui: &AppWindow, s: &mut St) {
+     }
+ }
+ 
++fn camera_active(ui: &AppWindow) -> bool {
++    let sh = ui.global::<Shell>();
++    sh.get_app_open() && sh.get_app_id() == "camera" && !sh.get_screen_off()
++        && crate::perms::allowed("camera", "cam")
++}
++
+ fn start_recording(ui: &AppWindow, s: &mut St) {
++    if !camera_active(ui) { return; }
+     let Some(cam) = s.cams.get(s.idx).cloned() else { return };
+     stop_preview(s);
+     let path = camera::new_path("Videos", "VID", "mp4");
+@@ -187,6 +206,7 @@ fn stop_recording(ui: &AppWindow, s: &mut St) {
+ }
+ 
+ fn take_photo(ui: &AppWindow, s: &mut St) {
++    if !camera_active(ui) { return; }
+     let Some(cam) = s.cams.get(s.idx).cloned() else { return };
+     let c = ui.global::<Cam>();
+     if c.get_busy() {
+@@ -198,14 +218,12 @@ fn take_photo(ui: &AppWindow, s: &mut St) {
+     let rot = total_rot(&cam, crate::ctl_rotate::current());
+     let wide = c.get_aspect() == 1;
+     let flash = c.get_flash() == 1 && !cam.front;
+-    let torch = c.get_flash() == 2 && !cam.front;
++    // Acquire before dispatch. A late worker must not relight a closed camera.
++    let lit = flash && camera_light(true);
+     std::thread::spawn(move || {
+-        if flash {
+-            camera::set_torch(true);
+-        }
+         let got = Still::grab(&cam, 8);
+-        if flash {
+-            camera::set_torch(false);
++        if lit {
++            camera_light(false);
+         }
+         // the camera is free: the preview comes back while the photo is saved
+         CAPTURING.store(false, Ordering::Release);
+@@ -230,9 +248,6 @@ fn take_photo(ui: &AppWindow, s: &mut St) {
+                     c.set_message(crate::i18n::tr("The photo could not be taken").into());
+                 }
+             }
+-            if torch {
+-                camera::set_torch(true);
+-            }
+         });
+     });
+ }
+@@ -267,8 +282,7 @@ fn start_countdown(ui: &AppWindow, secs: i32) {
+     t.start(slint::TimerMode::Repeated, Duration::from_secs(1), || {
+         let Some(ui) = ui_handle() else { return };
+         let c = ui.global::<Cam>();
+-        let sh = ui.global::<Shell>();
+-        if !(sh.get_app_open() && sh.get_app_id() == "camera") {
++        if !camera_active(&ui) {
+             stop_countdown(&ui);
+             return;
+         }
+@@ -284,23 +298,92 @@ fn start_countdown(ui: &AppWindow, secs: i32) {
+     COUNT.with(|c| *c.borrow_mut() = Some(t));
+ }
+ 
++// Enumerate the declared V4L2 subdevices only. Late binding must not
++// require restarting the desktop, or block it on a subdevice ioctl.
++#[derive(Default)]
++struct Discovery {
++    job: Option<std::thread::JoinHandle<Vec<CamInfo>>>,
++    retry: Option<Instant>,
++    discard: bool,
++}
++
++impl Discovery {
++    fn cancel(&mut self) {
++        self.retry = None;
++        self.discard = self.job.is_some();
++    }
++
++    fn poll(&mut self, now: Instant) -> Option<Vec<CamInfo>> {
++        if let Some(job) = &self.job {
++            if !job.is_finished() {
++                return None;
++            }
++            let cameras = self.job.take()?.join().unwrap_or_default();
++            if !self.discard {
++                self.retry = Some(now + Duration::from_secs(3));
++                return Some(cameras);
++            }
++        }
++        if self.retry.is_none_or(|when| now >= when) {
++            self.discard = false;
++            self.retry = Some(now + Duration::from_secs(3));
++            self.job = std::thread::Builder::new().name("camera-list".into())
++                .spawn(camera::list).ok();
++            if self.job.is_none() {
++                return Some(Vec::new());
++            }
++        }
++        None
++    }
++}
++
+ /// Every 250 ms on the interface thread
+ fn tick() {
+     let Some(ui) = ui_handle() else { return };
+     let sh = ui.global::<Shell>();
+     let c = ui.global::<Cam>();
+-    let want = c.get_available() && sh.get_app_open() && sh.get_app_id() == "camera" && !sh.get_screen_off();
++    let want = sh.get_app_open() && sh.get_app_id() == "camera" && !sh.get_screen_off();
+     ST.with(|st| {
+         let mut s = st.borrow_mut();
+-        if !want {
++        if !want || !crate::perms::allowed("camera", "cam") {
++            s.discovery.cancel();
++            if c.get_counting() > 0 {
++                stop_countdown(&ui);
++            }
+             if s.preview.is_some() || c.get_live() {
+                 stop_all(&ui, &mut s);
+             }
++            // Re-open against a fresh list. A second sensor may have bound
++            // after the first preview, or its driver may have been removed.
++            if !s.cams.is_empty() {
++                s.cams.clear();
++                s.idx = 0;
++                s.rear = 0;
++                s.retry_at = None;
++                c.set_available(false);
++                c.set_can_flip(false);
++                c.set_has_flash(false);
++                c.set_message(crate::i18n::tr("Looking for a camera…").into());
++            }
++            if want {
++                c.set_message(crate::i18n::tr("The camera is turned off for this app in Settings > Apps").into());
++            }
+             if c.get_review() && !sh.get_app_open() {
+                 c.set_review(false);
+             }
+             return;
+         }
++        if s.cams.is_empty() {
++            let Some(found) = s.discovery.poll(Instant::now()) else { return };
++            if found.is_empty() {
++                c.set_message(crate::i18n::tr("No camera sensor detected").into());
++                return;
++            }
++            s.cams = found;
++            c.set_available(true);
++            c.set_message("".into());
++            push_labels(&ui, &s);
++        }
+         if c.get_level() {
+             match crate::ctl_rotate::roll_deg() {
+                 Some(r) => {
+@@ -330,6 +413,8 @@ fn tick() {
+                         stop_recording(&ui, &mut s);
+                     }
+                     stop_preview(&mut s);
++                    camera_light(false);
++                    c.set_flash(0);
+                     c.set_message(crate::i18n::tr("Camera stopped").into());
+                     s.retry_at = Some(Instant::now() + Duration::from_secs(3));
+                 }
+@@ -358,7 +443,7 @@ fn switch_to(ui: &AppWindow, idx: usize) {
+             return;
+         }
+         stop_preview(&mut s);
+-        camera::set_torch(false);
++        camera_light(false);
+         s.idx = idx;
+         camera::set_zoom(100);
+         if !s.cams[idx].front {
+@@ -372,17 +457,11 @@ fn switch_to(ui: &AppWindow, idx: usize) {
+ 
+ /// `live`: on the phone (not the demo)
+ pub fn wire(ui: &AppWindow, live: bool) {
+-    let cams = if live { camera::list() } else { Vec::new() };
+-    for c in &cams {
+-        eprintln!("camera: {} {} {} rot {} max {:?}", c.id, c.model, if c.front { "front" } else { "rear" }, c.rotation, c.max);
+-    }
+     let c = ui.global::<Cam>();
+-    c.set_available(!cams.is_empty());
+-    ST.with(|st| {
+-        let mut s = st.borrow_mut();
+-        s.cams = cams;
+-        push_labels(ui, &s);
+-    });
++    c.set_available(false);
++    if live {
++        c.set_message(crate::i18n::tr("Looking for a camera…").into());
++    }
+     if let Some(p) = camera::latest() {
+         // the thumbnail of the newest photo, small, off the interface thread
+         std::thread::spawn(move || {
+@@ -503,10 +582,14 @@ pub fn wire(ui: &AppWindow, live: bool) {
+     c.on_flash_mode(|| {
+         let Some(ui) = ui_handle() else { return };
+         let c = ui.global::<Cam>();
++        if !camera_active(&ui) || c.get_busy() || !c.get_has_flash() || c.get_front() {
++            return;
++        }
+         let m = (c.get_flash() + 1) % 3;
+-        c.set_flash(m);
+         let running = ST.with(|st| st.borrow().preview.is_some());
+-        camera::set_torch(m == 2 && running && !c.get_front());
++        if camera_light(m == 2 && running && !c.get_front()) {
++            c.set_flash(m);
++        }
+     });
+     c.on_set_mode(|m| {
+         let Some(ui) = ui_handle() else { return };
+diff --git a/shell/src/ctl_maps.rs b/shell/src/ctl_maps.rs
+index 43d2caf..a421a44 100644
+--- a/shell/src/ctl_maps.rs
++++ b/shell/src/ctl_maps.rs
+@@ -41,54 +41,11 @@ fn speak(text: &str) {
+     }
+ }
+ 
+-/// Where the phone is: the GPS of the modem when it has a fix; otherwise
+-/// the Wi-Fi networks around, looked up in BeaconDB (the open successor of
+-/// Mozilla's location service), good to a few tens of metres in towns.
+-/// Indoors and without a SIM this is often the only answer
++// Use the modem in the tracking loop. Network positioning is explicitly
++// requested once by the user and must never supply a navigation stream.
+ fn location() -> Option<(f64, f64)> {
+-    if let Some(p) = crate::modem::location().filter(|(a, b)| *a != 0.0 || *b != 0.0) {
+-        return Some(p);
+-    }
+-    static LAST: std::sync::Mutex<Option<(std::time::Instant, (f64, f64))>> = std::sync::Mutex::new(None);
+-    if let Some((t, p)) = *LAST.lock().unwrap_or_else(|e| e.into_inner()) {
+-        if t.elapsed().as_secs() < 30 {
+-            return Some(p);
+-        }
+-    }
+-    let p = wifi_location()?;
+-    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), p));
+-    Some(p)
+-}
+-
+-fn wifi_location() -> Option<(f64, f64)> {
+-    let out = std::process::Command::new("nmcli").args(["-t", "-f", "BSSID,SIGNAL", "device", "wifi", "list"]).output().ok()?;
+-    let text = String::from_utf8_lossy(&out.stdout);
+-    let mut aps = Vec::new();
+-    for line in text.lines() {
+-        // the BSSID has its colons escaped: AA\:BB\:...:SIGNAL
+-        let clean = line.replace("\\:", "-");
+-        let mut it = clean.rsplitn(2, ':');
+-        let (Some(sig), Some(mac)) = (it.next(), it.next()) else { continue };
+-        let Ok(sig) = sig.trim().parse::<i32>() else { continue };
+-        let mac = mac.replace('-', ":").to_lowercase();
+-        if mac.len() == 17 {
+-            aps.push(serde_json::json!({ "macAddress": mac, "signalStrength": sig / 2 - 100 }));
+-        }
+-    }
+-    // never the internet address: it put the phone in another town (10/12)
+-    if aps.len() < 2 {
+-        return None;
+-    }
+-    let body = serde_json::json!({ "wifiAccessPoints": aps, "considerIp": false, "fallbacks": { "ipf": false, "lacf": false } });
+-    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(12)).user_agent("CheipOS-Maps/1.0 (+https://cheipstudio.org/cheip-os)").build();
+-    let v: serde_json::Value = agent.post("https://api.beacondb.net/v1/geolocate").send_json(body).ok()?.into_json().ok()?;
+-    let lat = v["location"]["lat"].as_f64()?;
+-    let lon = v["location"]["lng"].as_f64()?;
+-    // only an answer good to a few streets is a position
+-    if v["accuracy"].as_f64().unwrap_or(f64::MAX) > 800.0 {
+-        return None;
+-    }
+-    Some((lat, lon))
++    let epoch = crate::modem::location_epoch()?;
++    crate::modem::location().filter(|_| crate::modem::location_epoch() == Some(epoch))
+ }
+ 
+ fn gps_on() -> bool {
+@@ -98,6 +55,8 @@ fn gps_on() -> bool {
+ pub fn wire(ui: &Win) {
+     let _ = ui::HOST.set(ui::Host {
+         location,
++        epoch: crate::modem::location_epoch,
++        wifi: |epoch| crate::wifi_fix::request("maps", epoch),
+         awake: || !crate::ctl_wl::standby(),
+         gps_on,
+         gps_enable: |ui| {
+diff --git a/shell/src/ctl_rotate.rs b/shell/src/ctl_rotate.rs
+index 0577c5a..04eb5f8 100644
+--- a/shell/src/ctl_rotate.rs
++++ b/shell/src/ctl_rotate.rs
+@@ -29,27 +29,35 @@ fn read(dir: &std::path::Path, axis: &str) -> Option<f32> {
+     std::fs::read_to_string(dir.join(format!("in_accel_{axis}_raw"))).ok()?.trim().parse().ok()
+ }
+ 
+-/// "a, b, c; d, e, f; g, h, i" from in_mount_matrix (identity when missing)
+-///
+-/// kxcjk-1013 (the Lumias' Kionix) names the file in_accel_mount_matrix and
+-/// went unread: orientation() and roll_deg() were tuned on the Lumia 735's
+-/// raw readings. Its matrix (1, -1, 1 on the diagonal) is applied with the
+-/// y row turned back, so the 735 reads exactly as before and a Lumia whose
+-/// chip sits another way round (the 636: -1, 1, 1) reads like the 735
++/// IIO mount matrix in "a, b, c; d, e, f; g, h, i" form.
+ fn mount_matrix(dir: &std::path::Path) -> [[f32; 3]; 3] {
+-    let id = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+-    let parse = |t: String| -> Option<[[f32; 3]; 3]> {
+-        let v: Vec<f32> = t.split(|c| c == ',' || c == ';').filter_map(|x| x.trim().parse().ok()).collect();
+-        (v.len() == 9).then(|| [[v[0], v[1], v[2]], [v[3], v[4], v[5]], [v[6], v[7], v[8]]])
+-    };
+-    if let Ok(t) = std::fs::read_to_string(dir.join("in_mount_matrix")) {
+-        return parse(t).unwrap_or(id);
+-    }
+-    let Some(mut m) = std::fs::read_to_string(dir.join("in_accel_mount_matrix")).ok().and_then(parse) else { return id };
+-    for c in &mut m[1] {
+-        *c = -*c;
++    for attr in ["in_mount_matrix", "in_accel_mount_matrix"] {
++        let Ok(text) = std::fs::read_to_string(dir.join(attr)) else {
++            continue;
++        };
++        let Ok(values) = text
++            .split([',', ';'])
++            .map(|value| value.trim().parse::<f32>())
++            .collect::<Result<Vec<_>, _>>()
++        else {
++            continue;
++        };
++        if values.len() == 9 && values.iter().all(|value| value.is_finite()) {
++            let mut matrix = [
++                [values[0], values[1], values[2]],
++                [values[3], values[4], values[5]],
++                [values[6], values[7], values[8]],
++            ];
++            // The Lumia roll convention follows the 735's raw Y axis.
++            if attr == "in_accel_mount_matrix" {
++                for value in &mut matrix[1] {
++                    *value = -*value;
++                }
++            }
++            return matrix;
++        }
+     }
+-    m
++    [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+ }
+ 
+ /// How far the phone leans from level, in degrees (0 = upright or exactly
+diff --git a/shell/src/ctl_settings.rs b/shell/src/ctl_settings.rs
+index 840e90f..acfe448 100644
+--- a/shell/src/ctl_settings.rs
++++ b/shell/src/ctl_settings.rs
+@@ -790,7 +790,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
+         ]),
+         "location" => ("Location".into(), vec![
+             // the same switch as the Location tile in quick settings
+-            sw("t:gps", "Use location", if hw().gps { "GPS of the modem" } else { "Works once the modem starts" }, t("gps")),
++            sw("t:gps", "Use location", if hw().gps { "GPS or Wi-Fi on request" } else { "Wi-Fi on request in Maps and Weather" }, t("gps")),
+             note("Weather finds places by name, without location"),
+         ]),
+         "system" => {
+diff --git a/shell/src/ctl_weather.rs b/shell/src/ctl_weather.rs
+index aa54f33..a9758cc 100644
+--- a/shell/src/ctl_weather.rs
++++ b/shell/src/ctl_weather.rs
+@@ -287,13 +287,13 @@ pub fn wire(ui: &AppWindow, _st: &Shared) {
+     w.on_here(|| {
+         let Some(ui) = controller::ui_handle() else { return };
+         let gps_on = controller::shared().and_then(|st| st.try_borrow().ok().map(|s| s.toggle_on("gps"))).unwrap_or(false);
+-        if gps_on {
+-            locate(&ui);
++        if gps_on && !crate::perms::allowed("weather", "net") {
++            locate(&ui, false);
+         } else {
+             ui.global::<Weather>().set_gps_ask(true);
+         }
+     });
+-    w.on_gps_allow(|| {
++    w.on_gps_allow(|wifi| {
+         let Some(ui) = controller::ui_handle() else { return };
+         ui.global::<Weather>().set_gps_ask(false);
+         let gps_on = controller::shared().and_then(|st| st.try_borrow().ok().map(|s| s.toggle_on("gps"))).unwrap_or(false);
+@@ -301,7 +301,7 @@ pub fn wire(ui: &AppWindow, _st: &Shared) {
+             // the same switch as the quick settings tile
+             ui.global::<crate::Sys>().invoke_toggle("gps".into());
+         }
+-        locate(&ui);
++        locate(&ui, wifi);
+     });
+     w.on_remove(|i| {
+         let Some(ui) = controller::ui_handle() else { return };
+@@ -357,22 +357,38 @@ pub fn preview(ui: &AppWindow) {
+ 
+ /// The phone's own place from the GPS (up to two minutes for a first fix),
+ /// then its name from OpenStreetMap; kept as "My location" among the places
+-fn locate(ui: &AppWindow) {
++fn locate(ui: &AppWindow, wifi: bool) {
+     let w = ui.global::<Weather>();
+     if w.get_locating() {
+         return;
+     }
++    let Some(epoch) = crate::modem::location_epoch() else { return };
++    if wifi && !crate::perms::allowed("weather", "net") {
++        w.set_error("Network is turned off for Weather".into());
++        return;
++    }
+     w.set_locating(true);
+     w.set_error("".into());
+     crate::bg(move || {
+         let mut fix = None;
++        let mut reason = "No GPS signal yet. Try outside or near a window, then tap again";
+         for _ in 0..40 {
++            if crate::modem::location_epoch() != Some(epoch) { break; }
++            #[cfg(feature = "native")]
++            if wifi {
++                match crate::wifi_fix::request("weather", epoch) {
++                    Ok(p) => fix = Some(p),
++                    Err(msg) => reason = msg,
++                }
++                break;
++            }
+             if let Some(p) = crate::modem::location().filter(|(a, b)| *a != 0.0 || *b != 0.0) {
+                 fix = Some(p);
+                 break;
+             }
+             std::thread::sleep(std::time::Duration::from_secs(3));
+         }
++        if crate::modem::location_epoch() != Some(epoch) { fix = None; }
+         let named = fix.and_then(|(lat, lon)| {
+             let j = get(&format!("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat={lat:.4}&lon={lon:.4}")).ok()?;
+             let a = &j["address"];
+@@ -384,8 +400,9 @@ fn locate(ui: &AppWindow) {
+             let Some(ui) = controller::ui_handle() else { return };
+             let w = ui.global::<Weather>();
+             w.set_locating(false);
++            if crate::modem::location_epoch() != Some(epoch) || (wifi && !crate::perms::allowed("weather", "net")) { return; }
+             let Some((lat, lon)) = fix else {
+-                w.set_error(crate::i18n::tr("No GPS signal yet. Try outside or near a window, then tap again").into());
++                w.set_error(crate::i18n::tr(reason).into());
+                 return;
+             };
+             let (name, sub) = named.unwrap_or_else(|| ("My location".into(), format!("{lat:.3}, {lon:.3}")));
+diff --git a/shell/src/ctl_wl.rs b/shell/src/ctl_wl.rs
+index 73de647..cf4c7f1 100644
+--- a/shell/src/ctl_wl.rs
++++ b/shell/src/ctl_wl.rs
+@@ -102,6 +102,18 @@ fn presented() {
+ }
+ 
+ fn program(app: &str) -> Option<&'static str> {
++    if app == "browser" {
++        static BROWSER: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
++        let trial = BROWSER.get_or_init(|| {
++            std::env::var("CHEIP_WEB_BIN").ok().filter(|value| {
++                let path = std::path::Path::new(value);
++                path.is_absolute() && path.is_file()
++            })
++        });
++        if let Some(path) = trial.as_deref() {
++            return Some(path);
++        }
++    }
+     if packaged(app) && (!packaged_on() || FAILED.lock().map(|f| f.iter().any(|x| x == app)).unwrap_or(true)) {
+         return None;
+     }
+@@ -353,9 +365,41 @@ pub fn start(ui: &AppWindow) {
+     // Frame pacing: the compositor hears that a frame was drawn right after
+     // the renderer drew it. Renderers without notifiers (software) answer at
+     // once as before
++    // AfterRendering is application timing, not a physical page flip.
++    let timing = std::env::var("CHEIP_SHELL_BOOT_TIMING").as_deref() == Ok("1");
++    let last = std::cell::Cell::new(None::<std::time::Instant>);
++    let window = std::cell::Cell::new(std::time::Instant::now());
++    let counters = std::cell::Cell::new((0u32, 0u32, 0u128));
+     let installed = ui
+         .window()
+-        .set_rendering_notifier(|state, _| {
++        .set_rendering_notifier(move |state, _| {
++            if timing && matches!(state, slint::RenderingState::AfterRendering) {
++                let now = std::time::Instant::now();
++                let mut first = false;
++                let (mut frames, mut slow, mut peak) = counters.get();
++                if let Some(prev) = last.replace(Some(now)) {
++                    let dt = now.duration_since(prev).as_millis();
++                    // Exclude long pauses in redraws when the UI is static.
++                    if dt <= 250 {
++                        frames += 1;
++                        slow += u32::from(dt > 34);
++                        peak = peak.max(dt);
++                    }
++                } else {
++                    first = true;
++                }
++                if first || now.duration_since(window.get()).as_secs() >= 2 {
++                    if first || frames > 0 {
++                        let up = std::fs::read_to_string("/proc/uptime").unwrap_or_default();
++                        eprintln!("cheip-frames: pid={} boot_s={} first={first} gaps={frames} over34={slow} peak_ms={peak}",
++                            std::process::id(), up.split_whitespace().next().unwrap_or("-"));
++                    }
++                    window.set(now);
++                    counters.set((0, 0, 0));
++                } else {
++                    counters.set((frames, slow, peak));
++                }
++            }
+             if matches!(state, slint::RenderingState::AfterRendering) && PRESENT_PENDING.with(|p| p.replace(false)) {
+                 presented();
+             }
+@@ -1178,6 +1222,7 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str) {
+     } else {
+         None
+     };
++    let sandboxed = boxed.is_some();
+     let mut c = match &boxed {
+         Some(b) => {
+             let mut c = app_command("bwrap");
+@@ -1251,7 +1296,17 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str) {
+             std::thread::spawn(move || {
+                 let t = std::time::Instant::now();
+                 let quick = match child.wait() {
+-                    Ok(_) => t.elapsed() < std::time::Duration::from_secs(30),
++                    Ok(status) => {
++                        let elapsed = t.elapsed();
++                        if app_s == "browser" {
++                            use std::os::unix::process::ExitStatusExt;
++                            eprintln!(
++                                "wayland: browser exit pid={} after {} ms, {status} sandboxed={sandboxed} raw_wait={} code={:?} signal={:?}",
++                                child.id(), elapsed.as_millis(), status.into_raw(), status.code(), status.signal(),
++                            );
++                        }
++                        elapsed < std::time::Duration::from_secs(30)
++                    }
+                     Err(_) => false,
+                 };
+                 forget_ended(child.id());
+diff --git a/shell/src/lib.rs b/shell/src/lib.rs
+index 378c24f..191c109 100644
+--- a/shell/src/lib.rs
++++ b/shell/src/lib.rs
+@@ -54,6 +54,8 @@ pub mod ctl_novagram;
+ #[cfg(feature = "native")]
+ pub mod ctl_maps;
+ #[cfg(feature = "native")]
++mod wifi_fix;
++#[cfg(feature = "native")]
+ pub mod ctl_code;
+ #[cfg(feature = "native")]
+ pub mod ctl_store;
+@@ -85,6 +87,7 @@ pub mod ctl_remote;
+ pub mod ctl_audio;
+ pub mod sensorproxy;
+ pub mod system;
++mod torch;
+ pub mod update;
+ pub mod web;
+ #[cfg(feature = "native")]
+diff --git a/shell/src/main.rs b/shell/src/main.rs
+index 68043a6..9cafef3 100644
+--- a/shell/src/main.rs
++++ b/shell/src/main.rs
+@@ -3,7 +3,22 @@ use cheip_shell::store::Store;
+ use cheip_shell::AppWindow;
+ use slint::ComponentHandle;
+ 
++fn boot_marker(start: Option<std::time::Instant>, phase: &str) {
++    let Some(start) = start else { return };
++    let uptime = std::fs::read_to_string("/proc/uptime").unwrap_or_default();
++    let boot_seconds = uptime.split_whitespace().next().unwrap_or("unavailable");
++    eprintln!(
++        "cheip-shell: startup phase={phase} pid={} boot_s={boot_seconds} elapsed_ms={}",
++        std::process::id(),
++        start.elapsed().as_millis(),
++    );
++}
++
+ fn main() -> Result<(), slint::PlatformError> {
++    let startup = std::env::var("CHEIP_SHELL_BOOT_TIMING")
++        .is_ok_and(|value| value == "1")
++        .then(std::time::Instant::now);
++    boot_marker(startup, "entry");
+     // Sul telefono il backend arriva da SLINT_BACKEND (linuxkms-femtovg o linuxkms-software),
+     // impostato dal servizio di avvio in base alla presenza della GPU.
+     // The shell's code never goes out of RAM: with Android running the phone
+@@ -11,9 +26,12 @@ fn main() -> Result<(), slint::PlatformError> {
+     // (02/12: 108 MB resident down to 16 MB)
+     #[cfg(all(feature = "native", target_os = "linux"))]
+     unsafe {
+-        // MCL_ONFAULT = 4: lock pages as they are used, no prefault
+-        if libc::mlockall(libc::MCL_CURRENT | libc::MCL_FUTURE | 4) != 0 {
++        const MCL_ONFAULT: libc::c_int = 4;
++        let flags = libc::MCL_CURRENT | libc::MCL_FUTURE | MCL_ONFAULT;
++        if libc::mlockall(flags) != 0 {
+             eprintln!("cheip-shell: mlockall failed, the shell may be swapped out");
++        } else if startup.is_some() {
++            eprintln!("cheip-shell: mlockall current=true future=true");
+         }
+         // The key of the saved passwords lives in this process once the
+         // phone is unlocked: another program of the same user must not be
+@@ -39,7 +57,9 @@ fn main() -> Result<(), slint::PlatformError> {
+         });
+     }
+     cheip_shell::controller::display_size_env();
++    boot_marker(startup, "window-start");
+     let ui = AppWindow::new()?;
++    boot_marker(startup, "window-ready");
+     // Which renderer really runs: SLINT_BACKEND asks, the GPU adapter answers
+     // in CHEIP_RENDERER (it falls back to the CPU when the GPU path fails)
+     let backend = std::env::var("SLINT_BACKEND").unwrap_or_default();
+@@ -52,9 +72,6 @@ fn main() -> Result<(), slint::PlatformError> {
+         // GPU: animations stay, blurred shadows go (see Theme.flat)
+         ui.global::<cheip_shell::Theme>().set_flat(true);
+     }
+-    // The whole shell stays locked in RAM, heap included. 0.6.26 unlocked the
+-    // heap after the start to save memory: it went to the swap (17 MB
+-    // resident, 05/12) and every touch and frame waited for it to come back
+     let store = Store::open(Store::data_dir());
+     let _state = controller::wire(&ui, store, chrono::Local::now().naive_local(), true);
+     let _timers = controller::start_timers(&ui, &_state);
+@@ -64,5 +81,6 @@ fn main() -> Result<(), slint::PlatformError> {
+     });
+     // the phone's own Home and Back keys: navigation may leave the screen
+     ui.global::<cheip_shell::Sys>().set_has_nav_keys(cheip_shell::keys::has_nav_keys());
++    boot_marker(startup, "event-loop");
+     ui.run()
+ }
+diff --git a/shell/src/modem.rs b/shell/src/modem.rs
+index d7d30a1..9d61899 100644
+--- a/shell/src/modem.rs
++++ b/shell/src/modem.rs
+@@ -72,6 +72,7 @@ pub fn parse_paths(s: &str, kind: &str) -> Vec<String> {
+ 
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Status {
++    pub modem_path: String,
+     pub present: bool,
+     pub operator: String,
+     pub signal: i32,
+@@ -87,6 +88,27 @@ pub struct Status {
+     pub failed: String,
+ }
+ 
++impl Status {
++    pub fn can_enable(&self) -> bool {
++        self.present && self.state == "disabled" && self.lock.is_empty()
++            && self.failed != "sim-missing" && self.failed != "sim-error" && self.failed != "sim-wrong"
++            && valid_object(&self.modem_path, "Modem") && valid_object(&self.sim, "SIM")
++    }
++
++    /// Registration can precede the packet-data interface. A WWAN netdev
++    /// by itself says nothing about whether a SIM is present or usable.
++    pub fn show_cell(&self, netdev: bool) -> bool {
++        if !self.present || !self.lock.is_empty() || self.failed == "sim-missing" {
++            return false;
++        }
++        match self.state.as_str() {
++            "registered" | "connecting" | "connected" | "disconnecting" => true,
++            "searching" | "enabled" => netdev && valid_object(&self.sim, "SIM"),
++            _ => false,
++        }
++    }
++}
++
+ /// Airplane mode on: the modem is never switched on by keep_up
+ pub static AIRPLANE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ 
+@@ -98,14 +120,14 @@ pub fn keep_up(st: &Status) {
+     use std::sync::atomic::Ordering::Relaxed;
+     use std::sync::Mutex;
+     static LAST: Mutex<(u64, u64)> = Mutex::new((0, 0));
+-    if !st.present {
++    if !st.present || AIRPLANE.load(Relaxed) {
+         return;
+     }
+     let now = crate::keys::mono_secs();
+     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+-    if st.state == "disabled" && st.lock.is_empty() && !AIRPLANE.load(Relaxed) && now.saturating_sub(last.0) >= 20 {
++    if st.can_enable() && !AIRPLANE.load(Relaxed) && now.saturating_sub(last.0) >= 20 {
+         last.0 = now;
+-        let _ = mmcli(&["-m", "any", "-e"]);
++        let _ = mmcli(&["-m", &st.modem_path, "-e"]);
+     }
+     // no SIM: ModemManager probes again (a SIM slid in shows its PIN screen
+     // or joins the network within a minute), at most once a minute
+@@ -115,19 +137,30 @@ pub fn keep_up(st: &Status) {
+     }
+ }
+ 
++fn valid_object(path: &str, kind: &str) -> bool {
++    path.strip_prefix(&format!("/org/freedesktop/ModemManager1/{kind}/"))
++        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
++}
++
++pub fn single_modem(list: &str) -> Option<String> {
++    let paths = parse_paths(list, "Modem");
++    let [path] = paths.as_slice() else { return None };
++    valid_object(path, "Modem").then(|| path.clone())
++}
++
+ pub fn status() -> Status {
+-    let Some(list) = mmcli(&["-L"]) else { return Status::default() };
+-    if parse_paths(&list, "Modem").is_empty() {
+-        return Status::default();
+-    }
+-    let kv = mmcli(&["-m", "any", "-K"]).map(|s| parse_kv(&s)).unwrap_or_default();
+-    status_from(&kv)
++    let Some(path) = mmcli(&["-L"]).and_then(|list| single_modem(&list)) else { return Status::default() };
++    let Some(info) = mmcli(&["-m", &path, "-K"]) else { return Status::default() };
++    let mut st = status_from(&parse_kv(&info));
++    st.modem_path = path;
++    st
+ }
+ 
+ pub fn status_from(kv: &HashMap<String, String>) -> Status {
+     let get = |k: &str| kv.get(k).cloned().filter(|v| v != "--").unwrap_or_default();
+     Status {
+-        present: true,
++        modem_path: get("modem.dbus-path"),
++        present: !get("modem.generic.state").is_empty(),
+         operator: get("modem.3gpp.operator-name"),
+         signal: get("modem.generic.signal-quality.value").parse().unwrap_or(0),
+         state: get("modem.generic.state"),
+@@ -165,8 +198,39 @@ pub fn unlock_puk(sim: &str, puk: &str, new_pin: &str) -> bool {
+     mmcli(&["-i", sim, &format!("--puk={puk}"), &format!("--pin={new_pin}")]).is_some()
+ }
+ 
++// Only the UI thread changes the switch. Odd generations are enabled.
++// No background task may read UI thread-local state directly.
++static LOCATION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++
++pub fn location_epoch() -> Option<usize> {
++    let epoch = LOCATION.load(std::sync::atomic::Ordering::Acquire);
++    (epoch % 2 == 1).then_some(epoch)
++}
++
++static DIRECT_GPS: std::sync::Mutex<()> = std::sync::Mutex::new(());
++static GPS_ENABLED_AT: std::sync::Mutex<Option<std::time::SystemTime>> = std::sync::Mutex::new(None);
++
++pub fn location_switch(on: bool) {
++    if location_epoch().is_some() != on {
++        *GPS_ENABLED_AT.lock().unwrap_or_else(|e| e.into_inner()) = on.then(std::time::SystemTime::now);
++        LOCATION.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
++    }
++}
++
+ /// GPS through the modem (QMI location): on or off
+ pub fn set_location(on: bool) -> bool {
++    if !on {
++        let _guard = DIRECT_GPS.lock().unwrap_or_else(|e| e.into_inner());
++        if location_epoch().is_none() {
++            crate::system::helper(&["modem", "gps-off"]);
++        }
++    }
++    // A late enable must not undo a more recent disable, or vice versa.
++    static MM_GPS: std::sync::Mutex<()> = std::sync::Mutex::new(());
++    let _guard = MM_GPS.lock().unwrap_or_else(|e| e.into_inner());
++    if location_epoch().is_some() != on {
++        return false;
++    }
+     if on {
+         mmcli(&["-m", "any", "--location-enable-gps-nmea", "--location-enable-gps-raw"]).is_some()
+     } else {
+@@ -178,57 +242,128 @@ pub fn set_location(on: bool) -> bool {
+ /// ModemManager when it runs the modem; without a SIM it gives up on the
+ /// modem, and the GPS is asked directly (cheip-helper modem gps-on)
+ pub fn location() -> Option<(f64, f64)> {
++    let epoch = location_epoch()?;
+     let mm = || -> Option<(f64, f64)> {
+         let kv = parse_kv(&mmcli(&["-m", "any", "--location-get", "-K"])?);
+         let lat: f64 = kv.get("modem.location.gps.latitude")?.parse().ok()?;
+         let lon: f64 = kv.get("modem.location.gps.longitude")?.parse().ok()?;
+-        Some((lat, lon))
++        let point = checked_fix(lat, lon)?;
++        let stamp = kv.get("modem.location.gps.utc")?;
++        static LAST: std::sync::Mutex<FixTime> = std::sync::Mutex::new(FixTime(None));
++        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
++        if location_epoch() != Some(epoch) || !last.fresh(stamp, std::time::Instant::now()) {
++            return None;
++        }
++        Some(point)
+     };
+-    mm().filter(|(a, b)| *a != 0.0 || *b != 0.0).or_else(gnss)
++    let result = mm().or_else(|| gnss(epoch));
++    result.filter(|_| location_epoch() == Some(epoch))
++}
++
++// MM exposes GGA UTC (hhmmss.ss), with no date. Do not assume the phone's
++// wall clock is aligned with GPS. An unchanged time cannot refresh a fix.
++struct FixTime(Option<(u32, std::time::Instant)>);
++
++impl FixTime {
++    fn fresh(&mut self, utc: &str, now: std::time::Instant) -> bool {
++        let (base, tail) = utc.split_once('.').unwrap_or((utc, ""));
++        if base.len() != 6 || !base.bytes().chain(tail.bytes()).all(|b| b.is_ascii_digit()) {
++            return false;
++        }
++        let Ok(clock) = base.parse::<u32>() else { return false };
++        if clock / 10000 > 23 || clock / 100 % 100 > 59 || clock % 100 > 59 {
++            return false;
++        }
++        if let Some((prev, since)) = self.0 {
++            if prev == clock {
++                return now.saturating_duration_since(since).as_secs() < 30;
++            }
++        }
++        self.0 = Some((clock, now));
++        true
++    }
++}
++
++fn checked_fix(lat: f64, lon: f64) -> Option<(f64, f64)> {
++    ((-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)
++        && (lat != 0.0 || lon != 0.0)).then_some((lat, lon))
+ }
+ 
+ /// The GPS without ModemManager: asked to run (again) at most once a
+ /// minute, the last NMEA line read from what the helper writes
+-fn gnss() -> Option<(f64, f64)> {
+-    static ASKED: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
++fn gnss(epoch: usize) -> Option<(f64, f64)> {
++    // A slow mmcli query may have returned after the location switch changed.
++    if location_epoch() != Some(epoch) {
++        return None;
++    }
++    static ASKED: std::sync::Mutex<Option<(usize, std::time::Instant)>> = std::sync::Mutex::new(None);
+     {
+         let mut a = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+-        if a.is_none_or(|t| t.elapsed().as_secs() >= 60) {
+-            *a = Some(std::time::Instant::now());
+-            std::thread::spawn(|| {
+-                crate::system::helper(&["modem", "gps-on"]);
++        if a.is_none_or(|(e, t)| e != epoch || t.elapsed().as_secs() >= 60) {
++            *a = Some((epoch, std::time::Instant::now()));
++            std::thread::spawn(move || {
++                let _guard = DIRECT_GPS.lock().unwrap_or_else(|e| e.into_inner());
++                if location_epoch() == Some(epoch) {
++                    crate::system::helper(&["modem", "gps-on"]);
++                }
+             });
+         }
+     }
+-    let f = std::path::Path::new("/run/cheip-gnss/nmea");
+-    // a fix older than half a minute is not where the phone is now
+-    let fresh = std::fs::metadata(f).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e.as_secs() < 30);
+-    if !fresh {
++    // Check and read the same inode. An off/on cycle invalidates old fixes.
++    let enabled_at = (*GPS_ENABLED_AT.lock().unwrap_or_else(|e| e.into_inner()))?;
++    let mut file = std::fs::File::open("/run/cheip-gnss/nmea").ok()?;
++    let stamp = file.metadata().ok()?.modified().ok()?;
++    if stamp < enabled_at || stamp.elapsed().ok()?.as_secs() >= 30 {
+         return None;
+     }
+-    nmea_fix(&std::fs::read_to_string(f).ok()?)
++    let mut line = String::new();
++    std::io::Read::read_to_string(&mut file, &mut line).ok()?;
++    nmea_fix(&line)
+ }
+ 
+ /// latitude and longitude of a GGA (with a fix) or RMC (valid) sentence
+ pub fn nmea_fix(line: &str) -> Option<(f64, f64)> {
+-    let p: Vec<&str> = line.trim().split(',').collect();
++    // qmicli may prepend a timestamp or label. Parse only the actual sentence.
++    let sentence = line.trim().rsplit_once('$').map_or(line.trim(), |(_, s)| s);
++    let sentence = sentence.trim_end_matches(['\'', '"']);
++    let body = if let Some((body, check)) = sentence.split_once('*') {
++        if check.len() != 2 || !check.bytes().all(|b| b.is_ascii_hexdigit())
++            || body.bytes().fold(0u8, |a, b| a ^ b) != u8::from_str_radix(check, 16).ok()? {
++            return None;
++        }
++        body
++    } else {
++        sentence
++    };
++    let p: Vec<&str> = body.split(',').collect();
++    let tag = p.first()?;
++    if tag.len() != 5 || !tag.bytes().all(|c| c.is_ascii_uppercase()) {
++        return None;
++    }
+     let (lat, ns, lon, ew) = if p.first()?.ends_with("GGA") {
+-        if p.get(6)?.parse::<u32>().unwrap_or(0) == 0 {
++        if !matches!(*p.get(6)?, "1" | "2" | "3" | "4" | "5") {
+             return None;
+         }
+         (p.get(2)?, p.get(3)?, p.get(4)?, p.get(5)?)
+     } else if p.first()?.ends_with("RMC") {
+-        if *p.get(2)? != "A" {
++        if *p.get(2)? != "A" || !matches!(p.get(12).copied(), None | Some("" | "A" | "D" | "F" | "P" | "R")) {
+             return None;
+         }
+         (p.get(3)?, p.get(4)?, p.get(5)?, p.get(6)?)
+     } else {
+         return None;
+     };
++    if !matches!(*ns, "N" | "S") || !matches!(*ew, "E" | "W") {
++        return None;
++    }
+     let deg = |v: &str, d: usize| -> Option<f64> {
++        let (integer, fraction) = v.split_once('.').unwrap_or((v, ""));
++        if integer.len() != d + 2 || !integer.bytes().chain(fraction.bytes()).all(|c| c.is_ascii_digit()) {
++            return None;
++        }
+         let whole: f64 = v.get(..d)?.parse().ok()?;
+         let min: f64 = v.get(d..)?.parse().ok()?;
+-        Some(whole + min / 60.0)
++        (min < 60.0).then_some(whole + min / 60.0)
+     };
+     let mut la = deg(lat, 2)?;
+     let mut lo = deg(lon, 3)?;
+@@ -238,18 +373,64 @@ pub fn nmea_fix(line: &str) -> Option<(f64, f64)> {
+     if *ew == "W" {
+         lo = -lo;
+     }
+-    Some((la, lo))
++    checked_fix(la, lo)
+ }
+ 
+ #[cfg(test)]
+ mod gnss_tests {
+     #[test]
+     fn reads_a_fix() {
+-        let (la, lo) = super::nmea_fix("$GPGGA,123519,4543.530,N,00837.740,E,1,08,0.9,545.4,M,46.9,M,,*47").unwrap();
++        let (la, lo) = super::nmea_fix("$GPGGA,123519,4543.530,N,00837.740,E,1,08,0.9,545.4,M,46.9,M,,*4A").unwrap();
+         assert!((la - 45.7255).abs() < 1e-3 && (lo - 8.629).abs() < 1e-3);
+         assert!(super::nmea_fix("$GPGGA,,,,,,0,,,,,,,,*66").is_none());
+         assert!(super::nmea_fix("$GPRMC,,V,,,,,,,,,,N*53").is_none());
+     }
++    #[test]
++    fn rejects_invalid_coordinates_and_non_satellite_data() {
++        for body in ["4560.00,N,00837.74,E,1", "4543.53,X,00837.74,E,1",
++                     "4543.53,N,00837.74,X,1", "9000.01,N,00837.74,E,1",
++                     "4543.53,N,18000.1,W,1", "0000.00,N,00000.00,E,1",
++                     "4543.53,N,00837.74,E,8", "45NaN,N,00837.74,E,1"] {
++            assert!(super::nmea_fix(&format!("$GNGGA,123519,{body},08")).is_none());
++        }
++        assert!(super::checked_fix(f64::NAN, 1.0).is_none());
++        assert!(super::checked_fix(1.0, f64::INFINITY).is_none());
++        assert!(super::checked_fix(-90.0, 180.0).is_some());
++        assert!(super::nmea_fix("$GNRMC,,A,1230.00,S,04500.00,W,,,,,,S*00").is_none());
++        assert!(super::nmea_fix("NMEA: '$GNRMC,,A,1230.00,S,04500.00,W,,,,,,S'").is_none());
++    }
++
++    #[test]
++    fn cached_gga_time_does_not_refresh_itself() {
++        let mut last = super::FixTime(None);
++        let now = std::time::Instant::now();
++        let later = now + std::time::Duration::from_secs(30);
++        for invalid in ["", "--", "240001", "006000", "000010.x"] {
++            assert!(!last.fresh(invalid, now));
++        }
++        assert!(last.fresh("235959.0", now));
++        assert!(last.fresh("235959", now + std::time::Duration::from_secs(29)));
++        assert!(!last.fresh("235959.00", later));
++        assert!(last.fresh("000000.00", later));
++    }
++
++    #[test]
++    fn rejects_corrupted_sentences() {
++        let line = "$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47";
++        assert!(super::nmea_fix(line).is_some());
++        for text in [line.replace("4807", "4808"), line.replace("*47", "*4"),
++                     line.replace("*47", "*G0"), line.replace("*47", "*47*47")] {
++            assert!(super::nmea_fix(&text).is_none());
++        }
++    }
++
++    #[test]
++    fn handles_qmicli_prefix_and_signed_axes() {
++        assert_eq!(super::nmea_fix("NMEA: '$GNRMC,,A,1230.00,S,04500.00,W,,,,,,A'"),
++                   Some((-12.5, -45.0)));
++        assert_eq!(super::nmea_fix("$GNGGA,,0000.00,N,00100.00,E,1,08"),
++                   Some((0.0, 1.0)));
++    }
+ }
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -404,6 +585,25 @@ modem.3gpp.operator-name                     : TIM";
+         assert_eq!(s.tech, "lte");
+     }
+ 
++    #[test]
++    fn radio_visibility_requires_evidence() {
++        let mut st = status_from(&parse_kv(""));
++        assert!(!st.present && !st.show_cell(true));
++        st = status_from(&parse_kv(MODEM));
++        assert!(st.show_cell(false));
++        for state in ["failed", "disabled", "initializing", "locked", "unknown", "searching"] {
++            st.state = state.into();
++            assert!(!st.show_cell(true));
++        }
++        st.sim = "/org/freedesktop/ModemManager1/SIM/0".into();
++        assert!(st.show_cell(true));
++        st.lock = "sim-pin".into();
++        assert!(!st.show_cell(true));
++        st.lock.clear();
++        st.failed = "sim-missing".into();
++        assert!(!st.show_cell(true));
++    }
++
+     #[test]
+     fn call_and_paths() {
+         let list = "    /org/freedesktop/ModemManager1/Call/3 incoming (ringing-in)\n";
+diff --git a/shell/src/player.rs b/shell/src/player.rs
+index c7232da..ea09da9 100644
+--- a/shell/src/player.rs
++++ b/shell/src/player.rs
+@@ -14,6 +14,8 @@ pub enum Event {
+ 
+ #[cfg(feature = "native")]
+ pub use real::{set_media_gain, Player};
++#[cfg(all(feature = "native", target_os = "linux", target_arch = "arm"))]
++pub use real::route_changed;
+ #[cfg(not(feature = "native"))]
+ pub fn set_media_gain(_g: f32) {}
+ #[cfg(not(feature = "native"))]
+@@ -98,7 +100,100 @@ use gstreamer::prelude::*;
+ use gstreamer_app as gst_app;
+ use std::path::Path;
+ 
++use std::cell::Cell;
++use std::sync::atomic::{AtomicUsize, Ordering};
++
++static ROUTE: AtomicUsize = AtomicUsize::new(0);
++#[cfg(all(target_os = "linux", target_arch = "arm"))]
++pub fn route_changed() {
++    ROUTE.fetch_add(1, Ordering::Release);
++}
++
++// Pure decision boundary for the active local player. Keep the retry
++// tied to the exact output, not just a device class or previous route.
++fn retry_ready(wait_ms: u128, last_ms: Option<u128>, target: &str,
++               current: Option<&str>, confirmed: bool) -> bool {
++    (750..5000).contains(&wait_ms) && last_ms.is_none_or(|ms| ms >= 15000)
++        && confirmed && !target.is_empty() && current == Some(target)
++}
++
++const AUDIO_CHECK: &str = "/run/cheip-rm1096-audio-check";
++
++#[cfg(all(target_os = "linux", target_arch = "arm"))]
++fn alsa_recovery(line: &str) -> Option<usize> {
++    match line.strip_prefix("xrun recovery ")?.split_once(':')?.0 {
++        "-32" => Some(0),  // EPIPE
++        "-86" => Some(1),  // ESTRPIPE on ARM
++        _ => None,
++    }
++}
++
++// gstalsasink may recover inside write(), without a GstBus message.
++// Scope the category level to verification. Never copy debug text into reports.
++#[cfg(all(target_os = "linux", target_arch = "arm"))]
++fn observe_alsa() {
++    use std::sync::atomic::AtomicBool;
++    static BUSY: AtomicBool = AtomicBool::new(false);
++    static COUNTS: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
++    if BUSY.swap(true, Ordering::AcqRel) { return; }
++    if std::thread::Builder::new().name("alsa-check".into()).spawn(|| {
++        if let Some(cat) = gst::DebugCategory::get("alsa") {
++            let previous = cat.threshold();
++            let handler = gst::log::add_log_function(|category, level, file, _, _, _, message| {
++                if level == gst::DebugLevel::Warning && category.name() == "alsa"
++                    && file.as_str().ends_with("gstalsasink.c") {
++                    if let Some(index) = message.get().and_then(|m| alsa_recovery(m.as_str())) {
++                        COUNTS[index].fetch_add(1, Ordering::Relaxed);
++                    }
++                }
++            });
++            let changed = matches!(previous, gst::DebugLevel::None | gst::DebugLevel::Error);
++            if changed { cat.set_threshold(gst::DebugLevel::Warning); }
++            for _ in 0..900 {
++                if !Path::new(AUDIO_CHECK).is_dir() { break; }
++                std::thread::sleep(std::time::Duration::from_secs(1));
++                let x = COUNTS[0].swap(0, Ordering::Relaxed);
++                let suspend = COUNTS[1].swap(0, Ordering::Relaxed);
++                eprintln!("cheip-audio: alsa-epipe={x} estrpipe={suspend}");
++            }
++            if changed && cat.threshold() == gst::DebugLevel::Warning {
++                cat.set_threshold(previous);
++            }
++            gst::log::remove_log_function(handler);
++        }
++        BUSY.store(false, Ordering::Release);
++    }).is_err() {
++        BUSY.store(false, Ordering::Release);
++    }
++}
++
++#[cfg(all(target_os = "linux", target_arch = "arm"))]
++fn trial_buffer(mode: &str, local: bool, bluetooth: bool) -> Option<i64> {
++    if !(local && bluetooth) { return None; }
++    match mode {
++        "baseline" => Some(200_000),
++        "extended" => Some(320_000),
++        _ => None,
++    }
++}
++
++#[cfg(all(target_os = "linux", target_arch = "arm"))]
++struct OutputRetry {
++    target: String,
++    confirmed: std::sync::Arc<std::sync::atomic::AtomicBool>,
++}
++
+ pub struct Player {
++    trial_sink: Cell<bool>,
++    sink_log: Cell<Option<std::time::Instant>>,
++    retry: std::cell::RefCell<Option<OutputRetry>>,
++    retried: Cell<Option<std::time::Instant>>,
++    route: Cell<usize>,
++    last_local: Cell<Option<gst::ClockTime>>,
++    local: bool,
++    route_wait: Cell<Option<std::time::Instant>>,
++    qos_log: Cell<Option<std::time::Instant>>,
++    resume: Cell<Option<gst::ClockTime>>,
+     playbin: gst::Element,
+     _sink: gst_app::AppSink,
+     playing: bool,
+@@ -162,12 +257,54 @@ impl Player {
+         }
+         playbin.set_property("volume", gain());
+         PLAYBINS.lock().unwrap_or_else(|e| e.into_inner()).push(playbin.downgrade());
+-        Ok(Player { playbin, _sink: sink, playing: false })
++        Ok(Player { trial_sink: Cell::new(false), sink_log: Cell::new(None), retry: std::cell::RefCell::new(None), retried: Cell::new(None),
++            last_local: Cell::new(None), local: false,
++            route_wait: Cell::new(None), qos_log: Cell::new(None), playbin, _sink: sink, playing: false,
++            route: Cell::new(ROUTE.load(Ordering::Acquire)), resume: Cell::new(None) })
++    }
++
++    // Set A and B on the same sink with the same period, only at NULL.
++    // Leave automatic sink selection intact outside the controlled windows.
++    #[cfg(all(target_os = "linux", target_arch = "arm"))]
++    fn configure_trial(&self, local: bool) {
++        if self.trial_sink.replace(false) {
++            self.playbin.set_property("audio-sink", Option::<gst::Element>::None);
++        }
++        if !local || !Path::new(AUDIO_CHECK).is_dir()
++            || std::env::var_os("CHEIP_AUDIO_SINK").is_some() { return; }
++        let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else { return };
++        let dir = Path::new(&runtime).join("rm1096-buffer-check");
++        let mode = match (dir.join("baseline").is_dir(), dir.join("extended").is_dir()) {
++            (true, false) => "baseline",
++            (false, true) => "extended",
++            _ => return,
++        };
++        let Some(us) = trial_buffer(mode, local, crate::system::bluetooth_output().is_some())
++            else { return };
++        if let Ok(sink) = gst::ElementFactory::make("alsasink").build() {
++            if sink.has_property_with_type("buffer-time", i64::static_type())
++                && sink.has_property_with_type("latency-time", i64::static_type()) {
++                sink.set_property("buffer-time", us);
++                sink.set_property("latency-time", 10_000i64);
++                self.playbin.set_property("audio-sink", &sink);
++                self.trial_sink.set(true);
++                eprintln!("cheip-audio: trial-us={us}");
++            }
++        }
+     }
+ 
+     pub fn load(&mut self, path: &Path) -> Result<(), String> {
+         let uri = media::file_uri(path).ok_or("percorso non valido")?;
+         let _ = self.playbin.set_state(gst::State::Null);
++        self.resume.set(None);
++        self.route_wait.set(None);
++        self.last_local.set(None);
++        self.retry.take();
++        self.retried.set(None);
++        self.route.set(ROUTE.load(Ordering::Acquire));
++        self.local = true;
++        #[cfg(all(target_os = "linux", target_arch = "arm"))]
++        self.configure_trial(true);
+         self.playbin.set_property("uri", &uri);
+         self.playbin.set_state(gst::State::Playing).map_err(|e| e.to_string())?;
+         self.playing = true;
+@@ -177,6 +314,15 @@ impl Player {
+     /// A stream or a podcast episode on the network (http, https)
+     pub fn load_uri(&mut self, uri: &str) -> Result<(), String> {
+         let _ = self.playbin.set_state(gst::State::Null);
++        self.resume.set(None);
++        self.route_wait.set(None);
++        self.last_local.set(None);
++        self.retry.take();
++        self.retried.set(None);
++        self.route.set(ROUTE.load(Ordering::Acquire));
++        self.local = false;
++        #[cfg(all(target_os = "linux", target_arch = "arm"))]
++        self.configure_trial(false);
+         self.playbin.set_property("uri", uri);
+         self.playbin.set_state(gst::State::Playing).map_err(|e| e.to_string())?;
+         self.playing = true;
+@@ -188,17 +334,31 @@ impl Player {
+     }
+ 
+     pub fn set_playing(&mut self, play: bool) {
++        if self.resume.get().is_some() || self.route_wait.get().is_some() {
++            self.playing = play;
++            return;
++        }
+         let _ = self.playbin.set_state(if play { gst::State::Playing } else { gst::State::Paused });
+         self.playing = play;
+     }
+ 
+     pub fn stop(&mut self) {
++        self.retry.take();
++        self.route_wait.set(None);
++        self.last_local.set(None);
+         let _ = self.playbin.set_state(gst::State::Null);
++        self.resume.set(None);
+         self.playing = false;
+     }
+ 
+     pub fn position(&self) -> u64 {
+-        self.playbin.query_position::<gst::ClockTime>().map(|t| t.seconds()).unwrap_or(0)
++        let t = self.playbin.query_position::<gst::ClockTime>();
++        if self.local && self.resume.get().is_none() && self.route_wait.get().is_none() {
++            if let Some(t) = t.filter(|v| *v > gst::ClockTime::ZERO) {
++                self.last_local.set(Some(t));
++            }
++        }
++        self.resume.get().or(t).or(self.last_local.get()).map(|v| v.seconds()).unwrap_or(0)
+     }
+ 
+     pub fn duration(&self) -> u64 {
+@@ -208,16 +368,182 @@ impl Player {
+     pub fn seek_fraction(&self, f: f32) {
+         let d = self.playbin.query_duration::<gst::ClockTime>().unwrap_or(gst::ClockTime::ZERO);
+         let t = gst::ClockTime::from_nseconds((d.nseconds() as f64 * f.clamp(0.0, 1.0) as f64) as u64);
++        if self.resume.get().is_some() || self.route_wait.get().is_some() {
++            if d > gst::ClockTime::ZERO { self.resume.set(Some(t)); }
++            return;
++        }
+         let _ = self.playbin.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, t);
+     }
+ 
++    // Called by the active Music/Radio/Podcasts timer, never by the BT worker.
++    // Reopen ALSA default on a committed route transition. Preroll paused so a
++    // seekable track cannot audibly start at zero while waiting for ASYNC_DONE.
++    pub fn check_route(&self) -> Result<(), String> {
++        let generation = ROUTE.load(Ordering::Acquire);
++        if self.route.replace(generation) == generation {
++            #[cfg(all(target_os = "linux", target_arch = "arm"))]
++            {
++                let Some(since) = self.route_wait.get() else { return Ok(()) };
++                let retry = self.retry.borrow();
++                let Some(r) = retry.as_ref() else { return Ok(()) };
++                if !retry_ready(since.elapsed().as_millis(),
++                        self.retried.get().map(|t| t.elapsed().as_millis()), &r.target,
++                        crate::system::bluetooth_output().as_deref(), r.confirmed.load(Ordering::Acquire))
++                    || ROUTE.load(Ordering::Acquire) != generation {
++                    return Ok(());
++                }
++                self.retried.set(Some(std::time::Instant::now()));
++                eprintln!("cheip-audio: retry=same-a2dp playing={}", self.playing);
++            }
++            #[cfg(not(all(target_os = "linux", target_arch = "arm")))]
++            return Ok(());
++        }
++        self.retry.take();
++        let recovering = self.route_wait.take().is_some();
++        let fallback = self.last_local.get();
++        let pos = self.resume.take().or(if recovering { fallback } else { None }).or_else(|| {
++            if self.duration() == 0 { return None; }
++            self.playbin.query_position::<gst::ClockTime>().filter(|p| *p > gst::ClockTime::ZERO)
++        }).or(fallback);
++        self.playbin.set_state(gst::State::Null).map_err(|e| e.to_string())?;
++        #[cfg(all(target_os = "linux", target_arch = "arm"))]
++        self.configure_trial(self.local);
++        eprintln!("cheip-audio: reopen generation={generation} playing={} seek={}", self.playing, pos.is_some());
++        if let Some(t) = pos {
++            self.resume.set(Some(t));
++            let state = self.playbin.set_state(gst::State::Paused).map_err(|e| e.to_string())?;
++            if state != gst::StateChangeSuccess::Async {
++                self.finish_route()?;
++            }
++        } else {
++            let state = if self.playing { gst::State::Playing } else { gst::State::Paused };
++            self.playbin.set_state(state).map_err(|e| e.to_string())?;
++        }
++        Ok(())
++    }
++
++    fn finish_route(&self) -> Result<(), String> {
++        if let Some(t) = self.resume.take() {
++            let ok = self.playbin.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, t).is_ok();
++            eprintln!("cheip-audio: restore seek={ok} playing={}", self.playing);
++            if !ok {
++                return Err("Audio position could not be restored".into());
++            }
++            if self.playing {
++                self.playbin.set_state(gst::State::Playing).map_err(|e| e.to_string())?;
++            }
++        }
++        Ok(())
++    }
++
++    // Active only during the short controlled audio test. No media paths,
++    // element instance names, device addresses or sample data in logs.
++    #[cfg(all(target_os = "linux", target_arch = "arm"))]
++    fn sample_output(&self) {
++        if !self.playing || !self.local || self.sink_log.get().is_some_and(|t| t.elapsed().as_secs() < 2) {
++            return;
++        }
++        self.sink_log.set(Some(std::time::Instant::now()));
++        if !Path::new(AUDIO_CHECK).is_dir() {
++            return;
++        }
++        observe_alsa();
++        let Some(bin) = self.playbin.downcast_ref::<gst::Bin>() else { return };
++        let mut elems = bin.iterate_recurse();
++        while let Ok(Some(sink)) = elems.next() {
++            let Some(factory) = sink.factory() else { continue };
++            if !matches!(factory.name().as_str(), "alsasink" | "pulsesink")
++                || !sink.has_property_with_type("stats", gst::Structure::static_type()) { continue; }
++            let stats = sink.property::<gst::Structure>("stats");
++            let rendered = stats.get::<u64>("rendered").unwrap_or(0);
++            let dropped = stats.get::<u64>("dropped").unwrap_or(0);
++            let timing = |name: &str| if sink.has_property_with_type(name, i64::static_type()) {
++                sink.property::<i64>(name)
++            } else { -1 };
++            let buffer = timing("buffer-time");
++            let latency = timing("latency-time");
++            let pos = self.last_local.get().map_or(0, |p| p.mseconds());
++            eprintln!("cheip-audio: sink={} generation={} rendered={rendered} dropped={dropped} buffer_us={buffer} latency_us={latency} pos_ms={pos}",
++                factory.name(), self.route.get());
++            break;
++        }
++    }
++
+     /// Da chiamare ogni tanto dal thread della UI
+     pub fn poll(&self) -> Event {
++        if let Some(since) = self.route_wait.get() {
++            if since.elapsed() < std::time::Duration::from_secs(5) {
++                return Event::None;
++            }
++            self.route_wait.set(None);
++            self.retry.take();
++            return Event::Error("Audio output disconnected".into());
++        }
++        #[cfg(all(target_os = "linux", target_arch = "arm"))]
++        self.sample_output();
+         let Some(bus) = self.playbin.bus() else { return Event::None };
+         while let Some(msg) = bus.pop() {
++            // Keep arbitrary pipeline names, media paths and debug strings out of logs.
++            let source = || match msg.src().and_then(|s| s.downcast_ref::<gst::Element>())
++                .and_then(|e| e.factory()).map(|f| f.name().to_string()).as_deref() {
++                Some("alsasink" | "pulsesink" | "autoaudiosink") => "audio-output",
++                Some("audioresample" | "audioconvert") => "audio-convert",
++                Some("appsink" | "videoconvert" | "videoscale") => "frames",
++                _ => "unknown",
++            };
+             match msg.view() {
++                gst::MessageView::AsyncDone(_) if self.resume.get().is_some() => {
++                    if let Err(e) = self.finish_route() { return Event::Error(e); }
++                }
+                 gst::MessageView::Eos(_) => return Event::Eos,
+-                gst::MessageView::Error(e) => return Event::Error(e.error().to_string()),
++                gst::MessageView::Error(e) => {
++                    let err = e.error();
++                    eprintln!("cheip-audio: gst-error domain={} code={} generation={} source={}",
++                        err.domain().as_str(), err.code(), self.route.get(), source());
++                    // On BT loss, ALSA can fail before the BlueZ worker commits the
++                    // new route. Only local tracks with a known position can wait.
++                    #[cfg(all(target_os = "linux", target_arch = "arm"))]
++                    let target = crate::system::bluetooth_output();
++                    #[cfg(all(target_os = "linux", target_arch = "arm"))]
++                    if self.local && self.playing && self.last_local.get().is_some()
++                        && err.kind::<gst::ResourceError>().is_some()
++                        && target.is_some()
++                    {
++                        self.route_wait.set(Some(std::time::Instant::now()));
++                        eprintln!("cheip-audio: waiting for route commit");
++                        let request = target.filter(|_|
++                            err.kind::<gst::ResourceError>() == Some(gst::ResourceError::Write)
++                            && source() == "audio-output"
++                        ).map(|target| OutputRetry { target, confirmed: Default::default() });
++                        let probe = request.as_ref().map(|r| (r.target.clone(), r.confirmed.clone()));
++                        self.retry.replace(request);
++                        let _ = std::thread::Builder::new().name("route-refresh".into()).spawn(move || {
++                            let found = crate::system::refresh_bluetooth_output();
++                            if let Some((target, flag)) = probe {
++                                flag.store(found.as_ref() == Some(&target), Ordering::Release);
++                            }
++                        });
++                        return Event::None;
++                    }
++                    self.resume.set(None);
++                    return Event::Error(err.to_string());
++                }
++                gst::MessageView::Warning(w) => {
++                    let err = w.error();
++                    let debug = w.debug().map(|s| s.to_ascii_lowercase()).unwrap_or_default();
++                    let hint = if debug.contains("underrun") || debug.contains("xrun") {
++                        "xrun"
++                    } else if debug.contains("discont") { "discontinuity" } else { "unknown" };
++                    eprintln!("cheip-audio: gst-warning domain={} code={} source={} hint={hint}",
++                        err.domain().as_str(), err.code(), source());
++                }
++                gst::MessageView::Qos(q) => {
++                    if self.qos_log.get().is_none_or(|t| t.elapsed().as_secs() >= 2) {
++                        self.qos_log.set(Some(std::time::Instant::now()));
++                        let (jitter, _, _) = q.values();
++                        eprintln!("cheip-audio: qos jitter_ns={jitter} source={} processed_dropped={:?}", source(), q.stats());
++                    }
++                }
+                 _ => {}
+             }
+         }
+diff --git a/shell/src/system.rs b/shell/src/system.rs
+index 56147a9..898b1d0 100644
+--- a/shell/src/system.rs
++++ b/shell/src/system.rs
+@@ -116,8 +116,19 @@ fn cv_floor(plugged: bool, mv: i32) -> i32 {
+     (90 + (since.elapsed().as_secs() / 180) as i32).min(100)
+ }
+ 
+-/// BV-T5A nominal capacity (Lumia 735)
+-const BATTERY_MAH: f64 = 2220.0;
++/// BV-T5A nominal capacity (Lumia 735), used unless the device sets its own.
++const DEFAULT_BATTERY_CAPACITY_MAH: u32 = 2220;
++
++fn battery_capacity_mah() -> u32 {
++    static CAPACITY: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
++    *CAPACITY.get_or_init(|| {
++        std::env::var("CHEIP_BATTERY_CAPACITY_MAH")
++            .ok()
++            .and_then(|value| value.trim().parse::<u32>().ok())
++            .filter(|&capacity| capacity > 0)
++            .unwrap_or(DEFAULT_BATTERY_CAPACITY_MAH)
++    })
++}
+ 
+ struct Gauge {
+     mah: f64,
+@@ -133,9 +144,15 @@ struct Gauge {
+ 
+ static GAUGE: std::sync::Mutex<Option<Gauge>> = std::sync::Mutex::new(None);
+ 
+-fn gauge_file() -> Option<PathBuf> {
++fn gauge_file(capacity: u32) -> Option<PathBuf> {
+     let home = std::env::var_os("HOME")?;
+-    Some(PathBuf::from(home).join(".local/state/cheip-gauge"))
++    let state = PathBuf::from(home).join(".local/state");
++    // Saved charge is absolute mAh and must match the configured capacity.
++    if capacity == DEFAULT_BATTERY_CAPACITY_MAH {
++        Some(state.join("cheip-gauge"))
++    } else {
++        Some(state.join(format!("cheip-gauge-{capacity}mah")))
++    }
+ }
+ 
+ /// Battery current from the PMIC IADC, in mA, for one channel
+@@ -156,18 +173,20 @@ pub fn battery_current_ma() -> Option<f64> {
+ }
+ 
+ fn gauge_update(mv: i32, ocv_pct: i32, plugged: bool, _charging: bool) -> Option<i32> {
++    let capacity = battery_capacity_mah();
++    let capacity_mah = f64::from(capacity);
+     let mut lock = GAUGE.lock().unwrap_or_else(|e| e.into_inner());
+     let now = web_time::Instant::now();
+     if lock.is_none() {
+         // Resume from the saved state if it still agrees with the voltage,
+         // otherwise start from the voltage table
+-        let ocv_mah = ocv_pct as f64 / 100.0 * BATTERY_MAH;
+-        let saved: Option<(f64, u8, f64)> = gauge_file().and_then(|f| fs::read_to_string(f).ok()).and_then(|t| {
++        let ocv_mah = ocv_pct as f64 / 100.0 * capacity_mah;
++        let saved: Option<(f64, u8, f64)> = gauge_file(capacity).and_then(|f| fs::read_to_string(f).ok()).and_then(|t| {
+             let v: Vec<&str> = t.split_whitespace().collect();
+             Some((v.first()?.parse().ok()?, v.get(1)?.parse().ok()?, v.get(2)?.parse().ok()?))
+         });
+         let (mah, channel, sign) = match saved {
+-            Some((m, c, sg)) if (m - ocv_mah).abs() < BATTERY_MAH * 0.15 => (m, Some(c), sg),
++            Some((m, c, sg)) if (m - ocv_mah).abs() < capacity_mah * 0.15 => (m, Some(c), sg),
+             Some((_, c, sg)) => (ocv_mah, Some(c), sg),
+             None => (ocv_mah, None, 0.0),
+         };
+@@ -192,7 +211,12 @@ fn gauge_update(mv: i32, ocv_pct: i32, plugged: bool, _charging: bool) -> Option
+         if plugged || i.abs() < 30.0 {
+             return None;
+         }
++        // The first valid unplugged sample can follow minutes on USB.
++        // Start counting here, once both channel and direction are known.
++        g.last = now;
++        g.mah = ocv_pct as f64 / 100.0 * capacity_mah;
+         g.sign = if i > 0.0 { 1.0 } else { -1.0 };
++        eprintln!("battery: IADC channel {channel}, discharge sign {}, nominal {capacity} mAh", g.sign);
+     }
+     let drain = g.sign * i;
+     g.last_ma = drain;
+@@ -205,7 +229,7 @@ fn gauge_update(mv: i32, ocv_pct: i32, plugged: bool, _charging: bool) -> Option
+     if !plugged && drain.abs() < 40.0 {
+         let since = *g.quiet_since.get_or_insert(now);
+         if now.duration_since(since).as_secs() > 15 * 60 {
+-            g.mah = 0.7 * g.mah + 0.3 * (ocv_pct as f64 / 100.0 * BATTERY_MAH);
++            g.mah = 0.7 * g.mah + 0.3 * (ocv_pct as f64 / 100.0 * capacity_mah);
+             g.quiet_since = Some(now);
+         }
+     } else {
+@@ -213,26 +237,26 @@ fn gauge_update(mv: i32, ocv_pct: i32, plugged: bool, _charging: bool) -> Option
+     }
+     // Constant voltage phase (the charger holds 4.30 V): the level follows
+     // the charge current as it tapers. Counting alone stopped near 90%
+-    // (an aged cell holds less than 2220 mAh), and the charge script restarts
++    // (an aged cell holds less than its nominal capacity), and the charge script restarts
+     // the charger after it ends, so "not charging" never lasted
+     if plugged && mv >= 4240 {
+         let ich = (-drain).max(0.0);
+         let floor = if ich < 120.0 { 1.0 } else { (0.99 - (ich - 120.0) / 880.0 * 0.14).max(0.85) };
+-        g.mah = g.mah.max(floor * BATTERY_MAH).max(ocv_pct as f64 / 100.0 * BATTERY_MAH);
++        g.mah = g.mah.max(floor * capacity_mah).max(ocv_pct as f64 / 100.0 * capacity_mah);
+     }
+     // Nearly empty under load: never show more than the voltage allows
+     if !plugged && mv < 3500 {
+-        g.mah = g.mah.min(0.03 * BATTERY_MAH);
++        g.mah = g.mah.min(0.03 * capacity_mah);
+     }
+-    g.mah = g.mah.clamp(0.0, BATTERY_MAH);
++    g.mah = g.mah.clamp(0.0, capacity_mah);
+     if now.duration_since(g.saved).as_secs() > 60 {
+         g.saved = now;
+-        if let Some(f) = gauge_file() {
++        if let Some(f) = gauge_file(capacity) {
+             let _ = fs::create_dir_all(f.parent().unwrap());
+             let _ = fs::write(f, format!("{:.1} {} {}\n", g.mah, channel, g.sign));
+         }
+     }
+-    Some((g.mah / BATTERY_MAH * 100.0).round() as i32)
++    Some((g.mah / capacity_mah * 100.0).round() as i32)
+ }
+ 
+ /// Is a charger cable connected? Cheap sysfs read, for the fast cable watcher
+@@ -379,7 +403,8 @@ fn cycles_file() -> Option<PathBuf> {
+ }
+ 
+ pub fn power_info() -> PowerInfo {
+-    let mut info = PowerInfo { capacity_mah: BATTERY_MAH, ..Default::default() };
++    let capacity_mah = f64::from(battery_capacity_mah());
++    let mut info = PowerInfo { capacity_mah, ..Default::default() };
+     let (mah, raw) = {
+         let g = GAUGE.lock().ok();
+         let g = g.as_ref().and_then(|g| g.as_ref());
+@@ -412,7 +437,7 @@ pub fn power_info() -> PowerInfo {
+         }
+         *e = Some((avg, now, drained));
+         info.ma = Some(avg);
+-        info.cycles = Some(drained / BATTERY_MAH);
++        info.cycles = Some(drained / capacity_mah);
+         info.cycles_counted = true;
+     }
+     for d in class_dirs("power_supply") {
+@@ -680,7 +705,7 @@ pub fn has_backlight() -> bool {
+ }
+ 
+ fn backlight_dir() -> Option<PathBuf> {
+-    class_dirs("backlight").into_iter().next()
++    class_dirs("backlight").into_iter().find(|path| !path.ends_with("pm8226-wled-power"))
+ }
+ 
+ pub fn brightness() -> Option<f32> {
+@@ -692,7 +717,9 @@ pub fn brightness() -> Option<f32> {
+ 
+ /// Spegne o riaccende il pannello (bl_power: 0 acceso, 4 spento)
+ pub fn set_screen(on: bool) {
+-    if let Some(d) = backlight_dir() {
++    let panel_power = PathBuf::from("/sys/class/backlight/pm8226-wled-power");
++    let screen = if panel_power.is_dir() { Some(panel_power) } else { backlight_dir() };
++    if let Some(d) = screen {
+         let _ = fs::write(d.join("bl_power"), if on { "0" } else { "4" });
+     }
+     set_key_lights(on);
+@@ -719,20 +746,6 @@ pub fn set_brightness(v: f32) {
+     }
+ }
+ 
+-fn torch_dir() -> Option<PathBuf> {
+-    class_dirs("leds").into_iter().find(|d| {
+-        let n = d.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
+-        n.contains("torch") || n.contains("flash")
+-    })
+-}
+-
+-pub fn set_torch(on: bool) {
+-    if let Some(d) = torch_dir() {
+-        let max = read_trim(d.join("max_brightness")).unwrap_or_else(|| "1".into());
+-        let _ = fs::write(d.join("brightness"), if on { max } else { "0".into() });
+-    }
+-}
+-
+ /// Esegue un comando ignorando gli errori (manca sul PC, fallisce senza permessi)
+ pub fn run(cmd: &str, args: &[&str]) -> bool {
+     Command::new(cmd).args(args).status().map(|s| s.success()).unwrap_or(false)
+@@ -1613,9 +1626,14 @@ pub fn bt_pair(mac: &str) -> Result<(), String> {
+ pub fn bt_connect(mac: &str) -> Result<(), String> {
+     let out = btctl(&["--timeout", "20", "connect", mac]);
+     if out.contains("Connection successful") || btctl(&["info", mac]).contains("Connected: yes") {
+-        audio_route();
++        audio_route_prefer(Some(mac));
+         Ok(())
+     } else {
++        let reason = out.split_whitespace().find(|w| {
++            (w.starts_with("org.bluez.Error.") || w.starts_with("br-connection-"))
++                && w.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
++        }).unwrap_or("unknown");
++        eprintln!("cheip-audio: connect failed reason={reason}");
+         Err("Could not connect".into())
+     }
+ }
+@@ -1630,12 +1648,48 @@ pub fn bt_forget(mac: &str) {
+     audio_route();
+ }
+ 
+-/// The connected Bluetooth device that plays audio (A2DP sink), if any
+-pub fn bt_audio_sink() -> Option<String> {
+-    parse_bt_devices(&btctl(&["devices", "Connected"]))
+-        .into_iter()
+-        .map(|d| d.0)
+-        .find(|m| btctl(&["info", m]).contains("Audio Sink"))
++// A failed or partial controller query is not evidence of a disconnect.
++// Only a confirmed route change may invalidate ALSA and reopen the player.
++fn route_query(args: &[&str]) -> Option<String> {
++    let out = Command::new("doas")
++        .args(["-n", "/usr/libexec/cheip/cheip-helper", "bt-route-query"])
++        .args(args).output().ok()?;
++    if !out.status.success() || !out.stderr.is_empty() { return None; }
++    String::from_utf8(out.stdout).ok()
++}
++
++fn choose_audio_route(
++    current: Option<&str>, preferred: Option<&str>,
++    mut query: impl FnMut(&[&str]) -> Option<String>,
++) -> Result<Option<String>, ()> {
++    let list = query(&["devices", "Connected"]).ok_or(())?;
++    let mut devices = Vec::new();
++    for line in list.lines().map(str::trim).filter(|l| !l.is_empty()) {
++        let mac = line.strip_prefix("Device ").ok_or(())?.split_whitespace().next().ok_or(())?;
++        if mac.len() != 17 || !mac.bytes().enumerate().all(|(i, c)| {
++            if i % 3 == 2 { c == b':' } else { c.is_ascii_hexdigit() }
++        }) { return Err(()); }
++        devices.push(mac);
++    }
++    // An explicit connect wins. Keep an already connected sink across
++    // list reordering and skip its redundant info query every 15 seconds.
++    devices.sort_by_key(|m| (Some(*m) != preferred, Some(*m) != current));
++    let mut incomplete = false;
++    for mac in devices {
++        if Some(mac) == current { return Ok(Some(mac.to_owned())); }
++        let Some(info) = query(&["info", mac]) else { incomplete = true; continue };
++        if !info.lines().any(|l| l.trim() == "Connected: yes") {
++            incomplete = true;
++            continue;
++        }
++        if info.lines().filter_map(|l| l.trim().strip_prefix("UUID:")).any(|v|
++            v.to_ascii_lowercase().contains("0000110b-0000-1000-8000-00805f9b34fb")
++        ) {
++            return Ok(Some(mac.to_owned()));
++        }
++        if !info.lines().any(|l| l.trim().starts_with("UUID:")) { incomplete = true; }
++    }
++    if incomplete { Err(()) } else { Ok(None) }
+ }
+ 
+ pub const ASOUND_CONF: &str = "/etc/asound.conf";
+@@ -1653,10 +1707,35 @@ pub fn asound_mark(bt: Option<&str>) -> String {
+ /// ALSA "default" for every app: the Bluetooth headphones when connected
+ /// (bluealsa), otherwise the sound card
+ pub fn audio_route() {
+-    let bt = bt_audio_sink();
+-    let want = asound_mark(bt.as_deref());
++    audio_route_prefer(None);
++}
++
++pub fn bluetooth_output() -> Option<String> {
++    let conf = fs::read_to_string(ASOUND_CONF).ok()?;
++    let addr = conf.lines().next()?.strip_prefix("# Cheip OS: sound goes to Bluetooth ")?;
++    if addr.is_empty() { return None; }
++    Some(addr.to_owned())
++}
++
++// Only an unchanged, positively identified BT route qualifies for a local
++// write-error retry. A real device switch uses the normal generation counter.
++pub fn refresh_bluetooth_output() -> Option<String> {
++    audio_route_prefer(None)
++}
++
++fn audio_route_prefer(preferred: Option<&str>) -> Option<String> {
++    // Both the periodic worker and explicit connect/disconnect can arrive here.
++    // The helper uses a single .new file. Serialize discovery and commit together.
++    static ROUTE: std::sync::Mutex<()> = std::sync::Mutex::new(());
++    let _guard = ROUTE.lock().unwrap_or_else(|e| e.into_inner());
+     let conf = fs::read_to_string(ASOUND_CONF).unwrap_or_default();
+     let have = conf.lines().next().map(str::to_string);
++    let current = have.as_deref().and_then(|h| h.strip_prefix("# Cheip OS: sound goes to Bluetooth "));
++    let Ok(bt) = choose_audio_route(current, preferred, route_query) else {
++        eprintln!("cheip-audio: route probe=incomplete");
++        return None;
++    };
++    let want = asound_mark(bt.as_deref());
+     // The helper writes the mixer only when the Lumia card is already there.
+     // A card that comes up late (the 830: about 45 s after the shell) left
+     // the mark line alone, nothing mixed and music and alarms took turns
+@@ -1665,8 +1744,31 @@ pub fn audio_route() {
+         && !conf.contains("dmix")
+         && fs::read_to_string("/proc/asound/cards").is_ok_and(|c| c.contains("Lumia 735"));
+     if have.as_deref() != Some(want.as_str()) || late_card {
+-        helper(&["audio-route", bt.as_deref().unwrap_or("phone")]);
++        let target = if bt.is_some() { "a2dp" } else { "phone" };
++        if !helper(&["audio-route", bt.as_deref().unwrap_or("phone")])
++            || !fs::read_to_string(ASOUND_CONF).is_ok_and(|c| c.lines().next() == Some(want.as_str()))
++        {
++            eprintln!("cheip-audio: route commit failed target={target}");
++            return None;
++        }
++        // ALSA tracks alsa.conf, but not its hook-loaded /etc/asound.conf.
++        // Even a fresh playbin in the same process would reuse the old default.
++        #[cfg(all(feature = "native", target_os = "linux", target_arch = "arm"))]
++        {
++            #[link(name = "libasound.so.2", kind = "dylib", modifiers = "+verbatim")]
++            unsafe extern "C" {
++                fn snd_config_update_free_global() -> libc::c_int;
++            }
++            // libasound serializes the global cache and refs open PCM configs.
++            let rc = unsafe { snd_config_update_free_global() };
++            eprintln!("cheip-audio: route target={target} cache-reset={rc}");
++            if rc == 0 {
++                crate::player::route_changed();
++            }
++        }
++        return None;
+     }
++    bt
+ }
+ 
+ pub fn bt_paired() -> Vec<String> {
+diff --git a/shell/ui/data.slint b/shell/ui/data.slint
+index 3966e76..9406559 100644
+--- a/shell/ui/data.slint
++++ b/shell/ui/data.slint
+@@ -749,7 +749,7 @@ export global Weather {
+     in property <bool> locating: false;
+     in-out property <bool> gps-ask: false;
+     callback here();
+-    callback gps-allow();
++    callback gps-allow(bool);
+     callback refresh();
+     callback search(string);
+     callback add(int);
+diff --git a/shell/ui/screens.slint b/shell/ui/screens.slint
+index 0f876d7..8e64d3b 100644
+--- a/shell/ui/screens.slint
++++ b/shell/ui/screens.slint
+@@ -2195,7 +2195,8 @@ export component ControlsPanel inherits Rectangle {
+     property <bool> qs-drag: false;
+     animate e { duration: root.qs-drag || Theme.lite ? 0ms : 380ms; easing: cubic-bezier(0.2, 0.9, 0.1, 1.0); }
+     property <float> ee: root.land ? 1 : root.e;
+-    property <float> e0: root.e;
++    // Keep the gesture target independent of the animated expansion.
++    property <float> e0: 0;
+     property <length> full-h: (ceil(root.nbig / 2) + ceil((Sys.toggles.length - root.nbig) / 4)) * (root.th + root.gap);
+     property <length> sl-y: root.ty + root.full-h + 4px;
+     // where the notifications start: under one row, or under everything.
+@@ -2222,8 +2223,8 @@ export component ControlsPanel inherits Rectangle {
+             root.qs-drag = false;
+             if (root.lift > 90px) { Shell.controls-open = false; }
+             root.lift = 0px;
+-            root.e = root.e0 == 0 ? (root.e > 0.25 ? 1 : 0) : (root.e < 0.75 ? 0 : 1);
+-            root.e0 = root.e;
++            root.e0 = root.e0 == 0 ? (root.e > 0.25 ? 1 : 0) : (root.e < 0.75 ? 0 : 1);
++            root.e = root.e0;
+         }
+         cancelled => {
+             root.qs-drag = false; root.lift = 0px;
+@@ -2267,7 +2268,7 @@ export component ControlsPanel inherits Rectangle {
+         }
+         if !root.land: TouchArea {
+             x: (root.cw - 120px) / 2; y: root.list-y - 32px; width: 120px; height: 32px;
+-            clicked => { root.e = root.e0 > 0.5 ? 0 : 1; root.e0 = root.e; }
++            clicked => { root.e0 = root.e0 > 0.5 ? 0 : 1; root.e = root.e0; }
+         }
+     }
+ 
+diff --git a/shell/ui/weather.slint b/shell/ui/weather.slint
+index b8a4087..ac3c5ba 100644
+--- a/shell/ui/weather.slint
++++ b/shell/ui/weather.slint
+@@ -154,7 +154,7 @@ export component WeatherApp inherits Rectangle {
+             background: hr.pressed ? Theme.on-surface.with-alpha(0.08) : transparent;
+             Icon { x: 24px; d: Icons.location-f; size: 22px; tint: Theme.primary; }
+             Text { x: 64px; y: 12px; width: parent.width - 84px; text: Weather.locating ? @tr("Finding where you are…") : @tr("Use my location"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 500; overflow: elide; }
+-            Text { x: 64px; y: 36px; width: parent.width - 84px; text: Weather.locating ? @tr("Outside or near a window it takes less") : @tr("With the GPS"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; overflow: elide; }
++            Text { x: 64px; y: 36px; width: parent.width - 84px; text: Weather.locating ? @tr("Outside or near a window it takes less") : @tr("GPS or Wi-Fi"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; overflow: elide; }
+             hr := TouchArea { enabled: !Weather.locating; clicked => { Weather.here(); } }
+         }
+         if Weather.results.length == 0 && Weather.error != "" && Weather.adding: Text {
+@@ -190,13 +190,13 @@ export component WeatherApp inherits Rectangle {
+             background: #000000.with-alpha(0.45);
+             TouchArea { clicked => { Weather.gps-ask = false; } }
+             Rectangle {
+-                x: 24px; width: parent.width - 48px; height: 196px; y: (parent.height - self.height) / 2;
++                x: 24px; width: parent.width - 48px; height: 226px; y: (parent.height - self.height) / 2;
+                 border-radius: 28px; background: Theme.container-high;
+                 TouchArea { }
+-                Text { x: 24px; y: 24px; width: parent.width - 48px; text: @tr("Turn on location?"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; }
+-                Text { x: 24px; y: 64px; width: parent.width - 48px; text: @tr("Weather uses the GPS to find where you are. You can turn it off again from the quick settings."); wrap: word-wrap; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; }
+-                PillButton { x: parent.width - 24px - self.width; y: parent.height - 64px; height: 44px; label: @tr("Turn on"); active: true; clicked => { Weather.gps-allow(); } }
+-                PillButton { x: parent.width - 24px - self.width - 130px; y: parent.height - 64px; height: 44px; label: @tr("Cancel"); active: false; clicked => { Weather.gps-ask = false; } }
++                Text { x: 24px; y: 24px; width: parent.width - 48px; text: @tr("Choose location"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; }
++                Text { x: 24px; y: 64px; width: parent.width - 48px; text: @tr("Turn on location. Wi-Fi sends nearby hotspot IDs and signal levels to BeaconDB once. Weather looks up the place online."); wrap: word-wrap; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; }
++                PillButton { x: parent.width - 24px - self.width; y: parent.height - 64px; height: 44px; label: @tr("Wi-Fi once"); active: true; clicked => { Weather.gps-allow(true); } }
++                PillButton { x: 16px; y: parent.height - 64px; height: 44px; label: @tr("GPS only"); active: false; clicked => { Weather.gps-allow(false); } }
+             }
+         }
+     }
+diff --git a/shell/src/torch.rs b/shell/src/torch.rs
+new file mode 100644
+index 0000000..d9c8340
+--- /dev/null
++++ b/shell/src/torch.rs
+@@ -0,0 +1,92 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++//! RM-1096 only. Accept a dedicated continuous-light LED, never a strobe,
++//! notification LED, or a name that merely contains "flash".
++use std::fs::{self, OpenOptions};
++use std::io::Write;
++use std::path::Path;
++use std::sync::Mutex;
++
++const LED: &str = "/sys/class/leds/white:torch";
++
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Owner {
++    Tile,
++    Camera,
++}
++
++static OWNER: Mutex<Option<Owner>> = Mutex::new(None);
++
++fn level(path: &Path) -> Option<u32> {
++    fs::read_to_string(path).ok()?.trim().parse().ok()
++}
++
++fn available_at(dir: &Path) -> bool {
++    matches!(
++        (level(&dir.join("max_brightness")), level(&dir.join("brightness"))),
++        (Some(max), Some(value)) if max > 0 && value <= max
++    )
++}
++
++pub fn available() -> bool {
++    available_at(Path::new(LED))
++}
++
++fn drive(dir: &Path, on: bool) -> bool {
++    let path = dir.join("brightness");
++    // No O_CREAT. Off must still work if max_brightness becomes unreadable.
++    let write = |value: &[u8]| {
++        OpenOptions::new().write(true).truncate(true).open(&path)
++            .and_then(|mut f| f.write_all(value)).is_ok()
++    };
++    if !on {
++        return write(b"0") && level(&path) == Some(0);
++    }
++    if !available_at(dir) || level(&path) != Some(0) {
++        return false;
++    }
++    // Step 1 requires a driver with board-qualified limits and hardware timeout.
++    if write(b"1") && level(&path) == Some(1) {
++        return true;
++    }
++    let _ = write(b"0");
++    false
++}
++
++fn request(dir: &Path, current: &mut Option<Owner>, who: Owner, on: bool) -> bool {
++    if level(&dir.join("brightness")) == Some(0) {
++        *current = None;
++    }
++    if !on {
++        // Camera teardown must never extinguish a manually enabled torch.
++        if who == Owner::Camera && *current != Some(who) {
++            return true;
++        }
++        if !drive(dir, false) {
++            return false;
++        }
++        *current = None;
++        return true;
++    }
++    if current.is_some() {
++        return *current == Some(who) && level(&dir.join("brightness")) == Some(1);
++    }
++    if !drive(dir, true) {
++        return false;
++    }
++    *current = Some(who);
++    true
++}
++
++pub fn set(who: Owner, on: bool) -> bool {
++    let mut owner = OWNER.lock().unwrap_or_else(|e| e.into_inner());
++    request(Path::new(LED), &mut owner, who, on)
++}
++
++pub fn state() -> Option<bool> {
++    let mut owner = OWNER.lock().unwrap_or_else(|e| e.into_inner());
++    let on = level(&Path::new(LED).join("brightness"))? != 0;
++    if !on {
++        *owner = None;
++    }
++    Some(on)
++}
+diff --git a/shell/src/wifi_fix.rs b/shell/src/wifi_fix.rs
+new file mode 100644
+index 0000000..cd12207
+--- /dev/null
++++ b/shell/src/wifi_fix.rs
+@@ -0,0 +1,83 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++//! One explicit lookup. Do not use IP or cellular fallbacks, log identifiers,
++//! or retry in the background. The location switch also cancels stale results.
++use serde_json::Value;
++use std::time::Duration;
++type Fix = Result<(f64, f64), &'static str>;
++
++fn points(text: &str) -> Vec<Value> {
++    let mut radios = std::collections::BTreeMap::<[u8; 6], i32>::new();
++    for line in text.lines() {
++        let Some((id, strength)) = line.trim().rsplit_once(':') else { continue };
++        let Ok(percent) = strength.parse::<i32>() else { continue };
++        if !(0..=100).contains(&percent) { continue }
++        let clean = id.replace("\\:", ":").replace('-', ":");
++        let Some(bytes) = clean.split(':').map(|v| {
++            if v.len() != 2 || !v.bytes().all(|c| c.is_ascii_hexdigit()) { return None; }
++            u8::from_str_radix(v, 16).ok()
++        }).collect::<Option<Vec<_>>>() else { continue };
++        let Ok(mac) = <[u8; 6]>::try_from(bytes) else { continue };
++        // Group addresses and randomized local addresses are not stable anchors.
++        if mac == [0; 6] || mac[0] & 3 != 0 { continue }
++        radios.entry(mac).and_modify(|v| *v = (*v).max(percent)).or_insert(percent);
++    }
++    let mut rows: Vec<_> = radios.into_iter().collect();
++    rows.sort_by_key(|(_, pct)| -*pct);
++    rows.into_iter().take(16).map(|(m, pct)| {
++        let id = m.iter().map(|v| format!("{v:02x}")).collect::<Vec<_>>().join(":");
++        serde_json::json!({"macAddress":id, "signalStrength":pct/2-100})
++    }).collect()
++}
++
++fn decode(v: &Value) -> Fix {
++    if !v["fallback"].is_null() { return Err("fallback"); }
++    let lat = v["location"]["lat"].as_f64().ok_or("bad-response")?;
++    let lon = v["location"]["lng"].as_f64().ok_or("bad-response")?;
++    if lat.abs()>90.0 || lon.abs()>180.0 || (lat==0.0 && lon==0.0) { return Err("bad-position"); }
++    let radius = v["accuracy"].as_f64().ok_or("no-accuracy")?;
++    if radius <= 0.0 || radius > 800.0 { return Err("imprecise"); }
++    Ok((lat,lon))
++}
++
++fn lookup(app: &str, epoch: usize) -> Fix {
++    let enabled = || crate::modem::location_epoch() == Some(epoch) && crate::perms::allowed(app, "net");
++    if !enabled() { return Err("disabled"); }
++    let out = std::process::Command::new("nmcli").env("LC_ALL","C")
++        .args(["-w","6","-t","-e","no","-f","BSSID,SIGNAL","device","wifi","list"])
++        .output().map_err(|_| "nmcli-unavailable")?;
++    if !out.status.success() { return Err("nmcli-failed"); }
++    let aps = points(&String::from_utf8_lossy(&out.stdout));
++    eprintln!("cheip-location: app={app} usable={}", aps.len());
++    if aps.len() < 2 { return Err("few-aps"); }
++    let body = serde_json::json!({"wifiAccessPoints":aps,"considerIp":false,"fallbacks":{"ipf":false,"lacf":false}});
++    let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(12)).redirects(0)
++        .user_agent("CheipOS-Maps/1.0 (+https://cheipstudio.org/cheip-os)").build();
++    if !enabled() { return Err("disabled"); }
++    let response = agent.post("https://api.beacondb.net/v1/geolocate").send_json(body)
++        .map_err(|e| match e {
++            ureq::Error::Status(404,_) => "http-404",
++            ureq::Error::Status(429,_) => "rate-limit",
++            ureq::Error::Status(_,_) => "http-error",
++            ureq::Error::Transport(t) => match t.kind() {
++                ureq::ErrorKind::Dns => "dns",
++                ureq::ErrorKind::ConnectionFailed => "connection",
++                _ => "transport",
++            }
++        })?;
++    if response.status()!=200 { return Err("http-error"); }
++    let v = response.into_json::<Value>().map_err(|_| "bad-json")?;
++    if !enabled() { return Err("disabled"); }
++    decode(&v)
++}
++
++pub fn request(app: &str, epoch: usize) -> Fix {
++    let result=lookup(app,epoch);
++    eprintln!("cheip-location: app={app} wifi={}", result.as_ref().err().copied().unwrap_or("ok"));
++    result.map_err(|code| match code {
++        "disabled" => "Check location and the app's network permission",
++        "few-aps" => "Need at least two nearby Wi-Fi networks",
++        "imprecise"|"http-404"|"fallback" => "No precise Wi-Fi location here",
++        "rate-limit" => "Location service busy. Try again later",
++        _ => "Wi-Fi location failed. Check your connection",
++    })
++}

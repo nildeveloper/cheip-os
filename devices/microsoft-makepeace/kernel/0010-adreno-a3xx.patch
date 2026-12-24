@@ -1,0 +1,48 @@
+--- a/drivers/gpu/drm/msm/adreno/a3xx_gpu.c
++++ b/drivers/gpu/drm/msm/adreno/a3xx_gpu.c
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include "a3xx_gpu.h"
++#include "msm_gpu_trace.h"
+ 
+ #define A3XX_INT0_MASK \
+ 	(A3XX_INT0_RBBM_AHB_ERROR |        \
+@@ -499,6 +500,10 @@
+ 	busy_cycles = gpu_read64(gpu, REG_A3XX_RBBM_PERFCTR_RBBM_1_LO);
+ 	*out_sample_rate = clk_get_rate(gpu->core_clk);
+ 
++	if (trace_msm_gpu_a3xx_sample_enabled())
++		trace_msm_gpu_a3xx_sample(busy_cycles, *out_sample_rate,
++			gpu_read(gpu, REG_A3XX_RBBM_PERFCOUNTER1_SELECT));
++
+ 	return busy_cycles;
+ }
+ 
+--- a/drivers/gpu/drm/msm/msm_gpu_trace.h
++++ b/drivers/gpu/drm/msm/msm_gpu_trace.h
+@@ -7,6 +7,24 @@
+ #undef TRACE_SYSTEM
+ #define TRACE_SYSTEM drm_msm_gpu
+ #define TRACE_INCLUDE_FILE msm_gpu_trace
++
++/* Diagnostic only. Do not select or reset a counter owned by userspace. */
++TRACE_EVENT(msm_gpu_a3xx_sample,
++    TP_PROTO(u64 cycles, unsigned long hz, u32 selector),
++    TP_ARGS(cycles, hz, selector),
++    TP_STRUCT__entry(
++        __field(u64, cycles)
++        __field(unsigned long, hz)
++        __field(u32, selector)
++    ),
++    TP_fast_assign(
++        __entry->cycles = cycles;
++        __entry->hz = hz;
++        __entry->selector = selector;
++    ),
++    TP_printk("cycles=%llu hz=%lu selector=%u",
++              __entry->cycles, __entry->hz, __entry->selector)
++);
+ 
+ TRACE_EVENT(msm_gpu_submit,
+ 	    TP_PROTO(pid_t pid, u32 ringid, u32 id, u32 nr_bos, u32 nr_cmds),

@@ -1,0 +1,47 @@
+Subject: [PATCH] ASoC: wcd9306: register SLIM TX3 and TX4 on WCD9306
+
+SLIM TX3 and TX4 get their inputs from DEC3 and DEC4. Those decimators
+are registered only on WCD9306. Register the two muxes and their capture
+links with the variant widgets and routes so WCD9302 does not register
+muxes with no input paths.
+
+--- a/sound/soc/codecs/wcd9306.c
++++ b/sound/soc/codecs/wcd9306.c
+@@ -1346,8 +1346,6 @@
+ 
+ 	SND_SOC_DAPM_MUX("SLIM TX1 MUX", SND_SOC_NOPM, 0, 0, &sb_tx1_mux),
+ 	SND_SOC_DAPM_MUX("SLIM TX2 MUX", SND_SOC_NOPM, 0, 0, &sb_tx2_mux),
+-	SND_SOC_DAPM_MUX("SLIM TX3 MUX", SND_SOC_NOPM, 0, 0, &sb_tx3_mux),
+-	SND_SOC_DAPM_MUX("SLIM TX4 MUX", SND_SOC_NOPM, 0, 0, &sb_tx4_mux),
+ 	SND_SOC_DAPM_MUX("SLIM TX5 MUX", SND_SOC_NOPM, 0, 0, &sb_tx5_mux),
+ 
+ 	/* w->shift is the decimator index (0 based) and its clock bit */
+@@ -1415,6 +1413,9 @@
+ 			     wcd9306_codec_enable_interpolator,
+ 			     SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMU),
+ 
++	SND_SOC_DAPM_MUX("SLIM TX3 MUX", SND_SOC_NOPM, 0, 0, &sb_tx3_mux),
++	SND_SOC_DAPM_MUX("SLIM TX4 MUX", SND_SOC_NOPM, 0, 0, &sb_tx4_mux),
++
+ 	SND_SOC_DAPM_MUX_E("DEC3 MUX", WCD9306_A_CDC_CLK_TX_CLK_EN_B1_CTL, 2, 0,
+ 			   &dec3_mux, wcd9306_codec_enable_dec,
+ 			   SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMU |
+@@ -1523,8 +1524,6 @@
+ 	{ "AIF1 CAP", NULL, "AIF1_CAP Mixer" },
+ 	{ "AIF1_CAP Mixer", "SLIM TX1", "SLIM TX1 MUX" },
+ 	{ "AIF1_CAP Mixer", "SLIM TX2", "SLIM TX2 MUX" },
+-	{ "AIF1_CAP Mixer", "SLIM TX3", "SLIM TX3 MUX" },
+-	{ "AIF1_CAP Mixer", "SLIM TX4", "SLIM TX4 MUX" },
+ 	{ "AIF1_CAP Mixer", "SLIM TX5", "SLIM TX5 MUX" },
+ 
+ 	{ "SLIM TX1 MUX", "DEC1", "DEC1 MUX" },
+@@ -1571,6 +1570,9 @@
+ 	{ "SPK DAC", "Switch", "RX4 MIX2" },
+ 	{ "RDAC5 MUX", "DEM4", "RX4 MIX2" },
+ 
++	{ "AIF1_CAP Mixer", "SLIM TX3", "SLIM TX3 MUX" },
++	{ "AIF1_CAP Mixer", "SLIM TX4", "SLIM TX4 MUX" },
++
+ 	{ "SLIM TX1 MUX", "DEC3", "DEC3 MUX" },
+ 	{ "SLIM TX1 MUX", "DEC4", "DEC4 MUX" },
+ 	{ "SLIM TX2 MUX", "DEC3", "DEC3 MUX" },

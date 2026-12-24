@@ -1,0 +1,27 @@
+{
+  "methods": {
+    "lumia-sd": {
+      "name": {"en": "Boot from microSD on RM-1096", "zh": "RM-1096 从 microSD 启动"},
+      "summary": {"en": "Write a complete disk image to a spare card. The existing Lumia SD boot chain is required.", "zh": "将完整磁盘镜像写入备用卡。手机需已有可用的 Lumia SD 引导。"},
+      "requirements": {
+        "en": ["Lumia 640 XL LTE Dual SIM RM-1096 with working SD boot", "Spare microSD large enough for the expanded image, card reader and verified backup"],
+        "zh": ["Lumia 640 XL LTE 双卡版 RM-1096，已有可用 SD 引导", "容量能容纳解压后镜像的备用 microSD、读卡器和已验证备份"]
+      },
+      "steps": [
+        {
+          "title": {"en": "Check the download", "zh": "核对下载"},
+          "body": {"en": "Use an RM-1096 microSD image with a matching kernel and board tree. Check SHA256SUMS with sha256sum -c SHA256SUMS or shasum -a 256 -c SHA256SUMS.", "zh": "使用内核和设备树配套的 RM-1096 存储卡镜像，在镜像目录执行 sha256sum -c SHA256SUMS 或 shasum -a 256 -c SHA256SUMS。"}
+        },
+        {
+          "title": {"en": "Write the card", "zh": "写入存储卡"},
+          "body": {"en": "Select the RM-1096 .img.xz in Etcher. Check the removable card capacity before writing. This erases the entire selected disk. Wait for verification and eject.", "zh": "在 Etcher 中选择 RM-1096 的 .img.xz，核对可移动卡容量。所选磁盘会被全部擦除。等待写入校验完成后弹出。"}
+        },
+        {
+          "title": {"en": "Start the phone", "zh": "开机"},
+          "body": {"en": "Insert the card with power off. Exit installer debug mode, start normally, complete setup and change the password. Keep the old card separate.", "zh": "关机插卡，退出安装器调试模式，正常开机，完成设置并修改密码。单独保留原卡。"}
+        }
+      ],
+      "revert": {"en": "Power off and reinsert the previous working card. No internal bootloader change is needed for this test.", "zh": "关机换回原先可启动的存储卡。本次验证无需改动内部引导。"}
+    }
+  }
+}

@@ -1,0 +1,22 @@
+Subject: [PATCH] media: qcom: camss: allow ARM32 with contiguous DMA
+
+Linux 6.16 does not select IOMMU_DMA on ARM32. The CAMSS video queue
+now allocates contiguous planes, including on devices that use direct
+DMA. Allow a Qualcomm ARM32 build while retaining the existing gate
+for other architectures. The makepeace configuration has DMA CMA.
+
+Source: upstream b54a4c8ebf61f3eb140fb66f7630ef752b1352dc
+Test: build VIDEO_QCOM_CAMSS as an ARMv7 module and check its OF alias.
+
+diff --git a/drivers/media/platform/qcom/camss/Kconfig b/drivers/media/platform/qcom/camss/Kconfig
+--- a/drivers/media/platform/qcom/camss/Kconfig
++++ b/drivers/media/platform/qcom/camss/Kconfig
+@@ -2,7 +2,7 @@
+ 	tristate "Qualcomm V4L2 Camera Subsystem driver"
+ 	depends on V4L_PLATFORM_DRIVERS
+ 	depends on VIDEO_DEV
+-	depends on (ARCH_QCOM && IOMMU_DMA) || COMPILE_TEST
++	depends on (ARCH_QCOM && (IOMMU_DMA || ARM)) || COMPILE_TEST
+ 	select MEDIA_CONTROLLER
+ 	select VIDEO_V4L2_SUBDEV_API
+ 	select VIDEOBUF2_DMA_CONTIG

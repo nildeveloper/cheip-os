@@ -1,0 +1,71 @@
+--- a/drivers/leds/flash/leds-qcom-flash.c
++++ b/drivers/leds/flash/leds-qcom-flash.c
+@@ -811,6 +811,7 @@
+ }
+ 
+ struct qcom_pm8226_flash_id {
++	struct regmap *map;
+ 	unsigned int type;
+ 	unsigned int subtype;
+ };
+@@ -833,9 +834,52 @@
+ }
+ static DEVICE_ATTR_RO(peripheral_subtype);
+ 
++/*
++ * Legacy PM8226 single-channel control bytes only. Do not read latched
++ * status, security access or the second channel. Values may be reset
++ * defaults. They do not establish a safe LED current or a torch timeout.
++ */
++static int pm8226_read_controls(const struct qcom_pm8226_flash_id *id, char *buf)
++{
++	static const unsigned int offsets[] = {
++		0x40, 0x41, 0x42, 0x44, 0x46, 0x47, 0x48,
++	};
++	unsigned int raw[ARRAY_SIZE(offsets)];
++	unsigned int i;
++	int ret;
++
++	if (id->type != 0x18 || id->subtype != 0x02)
++		return -ENODEV;
++
++	for (i = 0; i < ARRAY_SIZE(offsets); i++) {
++		ret = regmap_read(id->map, 0xd300 + offsets[i], &raw[i]);
++		if (ret)
++			return ret;
++	}
++
++	return sysfs_emit(buf, "timer=%02x max=%02x led0=%02x clamp=%02x "
++			  "enable=%02x strobe=%02x timer_ctl=%02x\n",
++			  raw[0], raw[1], raw[2], raw[3], raw[4], raw[5], raw[6]);
++}
++
++static ssize_t flash_controls_show(struct device *dev,
++				   struct device_attribute *attr, char *buf)
++{
++	u32 usid;
++
++	if (!of_machine_is_compatible("microsoft,makepeace") ||
++	    of_property_read_u32(dev->parent->of_node, "reg", &usid) ||
++	    usid != 1)
++		return -ENODEV;
++
++	return pm8226_read_controls(dev_get_drvdata(dev), buf);
++}
++static DEVICE_ATTR_RO(flash_controls);
++
+ static struct attribute *qcom_pm8226_flash_attrs[] = {
+ 	&dev_attr_peripheral_type.attr,
+ 	&dev_attr_peripheral_subtype.attr,
++	&dev_attr_flash_controls.attr,
+ 	NULL,
+ };
+ 
+@@ -865,6 +909,7 @@
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "Read PM8226 flash peripheral subtype\n");
+ 
++	id->map = regmap;
+ 	dev_set_drvdata(dev, id);
+ 	return devm_device_add_group(dev, &qcom_pm8226_flash_group);
+ }

@@ -1,0 +1,99 @@
+From b54a4c8ebf61f3eb140fb66f7630ef752b1352dc Mon Sep 17 00:00:00 2001
+From: Loic Poulain <loic.poulain@oss.qualcomm.com>
+Date: Mon, 9 Nov 2026 08:26:08 -0300
+Subject: [PATCH] media: qcom: camss: Use contiguous DMA buffers
+
+The VFE write masters are programmed with a single base address per
+plane and then write the whole plane from there. video_buf_init() took
+that address from sg_dma_address() of the first scatterlist entry of a
+vb2_dma_sg buffer, which is only correct when the whole plane is mapped
+as one contiguous range in the device address space.
+
+Neither the driver nor the hardware can handle a plane split across
+several DMA segments, so scatter-gather buffers were never really
+supported here. The issue stayed dormant because vb2_dma_sg gives no
+IOVA contiguity guarantee but still tries hard to keep the number of
+segments low, and with an IOMMU dma_map_sgtable() usually maps the
+whole table into a single IOVA range. The mapping therefore almost
+always came back contiguous in the device address space, so reading
+only the first entry happened to work.
+
+Where that does not hold, the write master runs past the first segment
+and writes the rest of the frame into memory belonging to someone else.
+
+This recently surfaced as patch proposals enforcing contiguity in
+camss itself, walking the scatterlist to verify that the DMA segments
+follow each other, which amounts to re-implementing what the dma-contig
+framework already provides.
+
+Use vb2_dma_contig instead. It guarantees that each plane is mapped as
+a single contiguous range in the device address space, one IOVA range
+when an IOMMU is present, physically contiguous memory when there is
+none.
+
+Fixes: 0ac2586c410f ("media: camss: Add files which handle the video device nodes")
+Cc: stable@vger.kernel.org
+Reported-by: Allan Siriani <allan@fatecpompeia.edu.br>
+Link: https://lore.kernel.org/all/20261104202313.72494-2-allan@fatecpompeia.edu.br/
+Signed-off-by: Loic Poulain <loic.poulain@oss.qualcomm.com>
+Reviewed-by: Bryan O'Donoghue <bryan.odonoghue@linaro.org>
+Tested-by: Allan Siriani <allan@fatecpompeia.edu.br> # MSM8226 (no IOMMU), both sensors
+Signed-off-by: Allan Siriani <allan@fatecpompeia.edu.br>
+Signed-off-by: Bryan O'Donoghue <bod@kernel.org>
+---
+ drivers/media/platform/qcom/camss/Kconfig       |  2 +-
+ drivers/media/platform/qcom/camss/camss-video.c | 14 ++++----------
+ 2 files changed, 5 insertions(+), 11 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/camss/Kconfig b/drivers/media/platform/qcom/camss/Kconfig
+index e0cef2cdd0a1f2..0ba39ec7fac76d 100644
+--- a/drivers/media/platform/qcom/camss/Kconfig
++++ b/drivers/media/platform/qcom/camss/Kconfig
+@@ -4,5 +4,5 @@ config VIDEO_QCOM_CAMSS
+ 	depends on (ARCH_QCOM && IOMMU_DMA) || COMPILE_TEST
+ 	select MEDIA_CONTROLLER
+ 	select VIDEO_V4L2_SUBDEV_API
+-	select VIDEOBUF2_DMA_SG
++	select VIDEOBUF2_DMA_CONTIG
+ 	select V4L2_FWNODE
+diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
+index 0852eb6f13154c..5de6ff5ecc76a2 100644
+--- a/drivers/media/platform/qcom/camss/camss-video.c
++++ b/drivers/media/platform/qcom/camss/camss-video.c
+@@ -13,7 +13,7 @@
+ #include <media/v4l2-device.h>
+ #include <media/v4l2-ioctl.h>
+ #include <media/v4l2-mc.h>
+-#include <media/videobuf2-dma-sg.h>
++#include <media/videobuf2-dma-contig.h>
+ 
+ #include "camss-video.h"
+ #include "camss.h"
+@@ -154,16 +154,10 @@ static int video_buf_init(struct vb2_buffer *vb)
+ 						   vb);
+ 	const struct v4l2_pix_format_mplane *format =
+ 						&video->active_fmt.fmt.pix_mp;
+-	struct sg_table *sgt;
+ 	unsigned int i;
+ 
+-	for (i = 0; i < format->num_planes; i++) {
+-		sgt = vb2_dma_sg_plane_desc(vb, i);
+-		if (!sgt)
+-			return -EFAULT;
+-
+-		buffer->addr[i] = sg_dma_address(sgt->sgl);
+-	}
++	for (i = 0; i < format->num_planes; i++)
++		buffer->addr[i] = vb2_dma_contig_plane_dma_addr(vb, i);
+ 
+ 	if (format->pixelformat == V4L2_PIX_FMT_NV12 ||
+ 			format->pixelformat == V4L2_PIX_FMT_NV21 ||
+@@ -699,7 +693,7 @@ int msm_video_register(struct camss_video *video, struct v4l2_device *v4l2_dev,
+ 
+ 	q = &video->vb2_q;
+ 	q->drv_priv = video;
+-	q->mem_ops = &vb2_dma_sg_memops;
++	q->mem_ops = &vb2_dma_contig_memops;
+ 	q->ops = &msm_video_vb2_q_ops;
+ 	q->type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+ 	q->io_modes = VB2_DMABUF | VB2_MMAP | VB2_READ;

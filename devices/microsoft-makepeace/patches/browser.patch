@@ -1,0 +1,402 @@
+diff --git a/system/cheip-web/cheip-web b/system/cheip-web/cheip-web
+index 514655c..89fb497 100755
+--- a/system/cheip-web/cheip-web
++++ b/system/cheip-web/cheip-web
+@@ -6,7 +6,7 @@
+ # Shell -> engine: {"go": text} {"back":1} {"forward":1} {"reload":1}
+ #   {"stop":1} {"new_tab": text} {"select": i} {"close": i} {"lite": bool}
+ # Engine -> shell: {"state": {...}} after every change.
+-# Lite (default): ads and trackers blocked, no autoplay, the light search
++# RM-1096 Lite (default): cosmetic hiding, third-party cookies refused, no autoplay, the light search
+ # page. The Lumia 735 has 738 MB of RAM and a 1.2 GHz CPU.
+ import html
+ import json
+@@ -19,6 +19,38 @@ import time
+ import urllib.parse
+ import urllib.request
+ 
++
++def trace_engine_exit():
++    import faulthandler
++
++    try:
++        child = os.fork()
++    except OSError as error:
++        print("cheip-web: wait tracer could not fork:", error, file=sys.stderr, flush=True)
++    else:
++        if child:
++            print(f"cheip-web: waiting for engine pid={child}", file=sys.stderr, flush=True)
++            _, status = os.waitpid(child, 0)
++            if os.WIFSIGNALED(status):
++                signal = os.WTERMSIG(status)
++                print(
++                    f"cheip-web: engine pid={child} raw_wait={status} signal={signal}",
++                    file=sys.stderr, flush=True,
++                )
++                os._exit(128 + signal)
++            code = os.WEXITSTATUS(status)
++            print(
++                f"cheip-web: engine pid={child} raw_wait={status} code={code}",
++                file=sys.stderr, flush=True,
++            )
++            os._exit(code)
++    faulthandler.enable()
++
++
++if os.environ.get("CHEIP_WEB_TRACE_WAIT") == "1":
++    print(f"cheip-web-run={time.monotonic_ns()}", file=sys.stderr, flush=True)
++    trace_engine_exit()
++
+ os.environ.setdefault("GTK_A11Y", "none")
+ os.environ.setdefault("NO_AT_BRIDGE", "1")
+ # the shell's keyboard is the input method (text-input-v3): it opens by itself
+@@ -104,6 +136,13 @@ LOW_MEMORY = mem_total_mb() < 1024
+ # started ahead of time by the shell: no page until the browser is opened
+ STANDBY = os.environ.get("CHEIP_WEB_STANDBY") == "1"
+ 
++def web_stage(stage):
++    if os.environ.get("CHEIP_WEB_TRACE_WAIT") == "1":
++        print("cheip-web-stage=" + stage, file=sys.stderr, flush=True)
++
++
++web_stage("gpu-mode" if GPU else "cpu-mode")
++web_stage("gi-import")
+ import gi
+ 
+ try:
+@@ -584,11 +623,26 @@ def to_url(text, lite):
+     return (SEARCH_LITE if lite else SEARCH_FULL) + GLib.uri_escape_string(t, None, True)
+ 
+ 
++# This directory exists only during the first controlled test window.
++# Standby or a previously open browser must not be mistaken for a fresh probe.
++PROBE = os.environ.get("CHEIP_WEB_TRACE_WAIT") == "1" and os.path.isdir(
++    os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/run"), "rm1096-web-check"))
++
++
++def local_page(view):
++    if view.get_uri() == "about:blank":
++        web_stage("local-request")
++        view.load_html("<!doctype html><meta charset=utf-8><title>RM-1096</title>"
++                       "<h1>RM-1096</h1><p>Local test</p>" + "<p>Scroll test</p>" * 50, None)
++    return False
++
++
+ class Tab:
+     def __init__(self, url):
+         self.url = url
+         self.title = ""
+         self.view = None
++        self.failed = False
+ 
+ 
+ class Engine(Gtk.ApplicationWindow):
+@@ -606,7 +660,10 @@ class Engine(Gtk.ApplicationWindow):
+                 WebKit.NetworkSession.set_memory_pressure_settings(mps)
+             except (AttributeError, TypeError) as e:
+                 print("cheip-web: network memory settings", e, file=sys.stderr)
+-        self.session = WebKit.NetworkSession.new(DATA, CACHE)
++        self.local_test = PROBE and not url
++        web_stage("isolated-session" if self.local_test else "normal-session")
++        self.session = (WebKit.NetworkSession.new_ephemeral() if self.local_test
++                        else WebKit.NetworkSession.new(DATA, CACHE))
+         # downloads go to the Downloads folder of Cheip OS (Files shows it),
+         # the shell says when they start and when they are done
+         self.session.connect("download-started", self.on_download)
+@@ -616,8 +673,9 @@ class Engine(Gtk.ApplicationWindow):
+         # tracking prevention, which also threw away the consent cookies
+         try:
+             cm = self.session.get_cookie_manager()
+-            os.makedirs(DATA, exist_ok=True)
+-            cm.set_persistent_storage(os.path.join(DATA, "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
++            if not self.local_test:
++                os.makedirs(DATA, exist_ok=True)
++                cm.set_persistent_storage(os.path.join(DATA, "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
+             cm.set_accept_policy(WebKit.CookieAcceptPolicy.NO_THIRD_PARTY)
+         except (AttributeError, TypeError, GLib.Error) as e:
+             print("cheip-web: cookies", e, file=sys.stderr)
+@@ -627,6 +685,7 @@ class Engine(Gtk.ApplicationWindow):
+             self.session.get_website_data_manager().set_favicons_enabled(True)
+         except (AttributeError, TypeError) as e:
+             print("cheip-web: favicons", e, file=sys.stderr)
++        web_stage("context")
+         self.ctx = None
+         if mps is not None:
+             try:
+@@ -651,9 +710,20 @@ class Engine(Gtk.ApplicationWindow):
+         self.stack = Gtk.Stack()
+         self.stack.set_transition_type(Gtk.StackTransitionType.NONE)
+         self.set_child(self.stack)
++        self.notice = None
+         self.tabs = []
+         self.cur = 0
++        web_stage("stylesheet")
++        self.network_filter = None
+         self.load_filter()
++        if not self.local_test:
++            threading.Thread(target=self.check_webkit, daemon=True).start()
++        if self.local_test:
++            self.asleep = False
++            self.local_pending = True
++            self.new_tab("about:blank")
++            self.serve()
++            return
+         # the tabs of last time, then the link that opened us (if any)
+         try:
+             with open(TABS_FILE) as f:
+@@ -698,31 +768,75 @@ class Engine(Gtk.ApplicationWindow):
+         try:
+             m = WebKit.MemoryPressureSettings.new()
+             m.set_memory_limit(400)
+-            m.set_conservative_threshold(0.5)
+             m.set_strict_threshold(0.75)
++            m.set_conservative_threshold(0.5)
+             m.set_poll_interval(20.0)
++            if os.environ.get("CHEIP_WEB_TRACE_WAIT") == "1":
++                print(
++                    f"cheip-web: memory thresholds conservative={m.get_conservative_threshold()} "
++                    f"strict={m.get_strict_threshold()} gpu={GPU}",
++                    file=sys.stderr, flush=True,
++                )
+             return m
+         except (AttributeError, TypeError, GLib.Error) as e:
+             print("cheip-web: memory settings", e, file=sys.stderr)
+             return None
+ 
+     # ---- content blocking (Lite) ----
+-    def load_filter(self):
+-        store = WebKit.UserContentFilterStore.new(os.path.join(CACHE, "filters"))
+-        data = GLib.Bytes.new(rules().encode())
++    def check_webkit(self):
++        # The affected SD installation crashed even with a blank document.
++        # Check once per browser process, away from the GTK event loop.
++        import hashlib
++        try:
++            with open("/usr/lib/libwebkitgtk-6.0.so.4.19.7", "rb") as f:
++                digest = hashlib.file_digest(f, "sha256").hexdigest()
++        except (AttributeError, OSError):
++            web_stage("library-unavailable")
++            return
++        if digest == "51a1176629779029eeb56536f46a9fa8b7cd3ff742b269634986a862d86e7c64":
++            web_stage("library-matched")
++            GLib.idle_add(self.compile_rules)
++        else:
++            web_stage("library-unconfirmed")
+ 
++    def compile_rules(self):
+         def done(st, res):
+             try:
+-                self.filter = st.save_finish(res)
++                self.network_filter = st.save_finish(res)
+                 self.apply_lite()
+-            except GLib.Error as e:
+-                print("cheip-web: filter", e, file=sys.stderr)
+-        store.save("cheip-lite-1", data, None, done)
++                web_stage("rules-ready")
++            except GLib.Error:
++                web_stage("rules-unavailable")
++        try:
++            store = WebKit.UserContentFilterStore.new(os.path.join(CACHE, "filters"))
++            store.save("cheip-lite-1", GLib.Bytes.new(rules().encode()), None, done)
++        except (AttributeError, TypeError, GLib.Error):
++            web_stage("rules-unavailable")
++        return False
++
++    def load_filter(self):
++        # CSS remains active pending verification or if compilation fails.
++        selectors = [r["action"]["selector"] for r in json.loads(rules())
++                     if r["action"]["type"] == "css-display-none"]
++        try:
++            self.filter = WebKit.UserStyleSheet.new(
++                ", ".join(selectors) + " { display: none !important; }",
++                WebKit.UserContentInjectedFrames.ALL_FRAMES,
++                WebKit.UserStyleLevel.USER, None, None)
++        except (AttributeError, TypeError, GLib.Error):
++            self.filter = None
++        self.apply_lite()
+ 
+     def apply_lite(self):
++        self.ucm.remove_all_style_sheets()
++        active = self.lite and self.network_filter is not None
+         self.ucm.remove_all_filters()
+-        if self.lite and self.filter is not None:
+-            self.ucm.add_filter(self.filter)
++        if active:
++            self.ucm.add_filter(self.network_filter)
++        elif self.lite and self.filter is not None:
++            self.ucm.add_style_sheet(self.filter)
++        print(f"cheip-web: lite={int(self.lite)} css={int(self.lite and not active and self.filter is not None)} network_filter={int(active)}",
++              file=sys.stderr, flush=True)
+         for t in self.tabs:
+             if t.view is not None:
+                 s = t.view.get_settings()
+@@ -739,7 +853,49 @@ class Engine(Gtk.ApplicationWindow):
+             self.last_sel = sel
+             self.send({"selection": sel})
+ 
++    def show_failure(self):
++        # A failed WebProcess cannot paint an HTML error page. GTK can.
++        if self.notice is None:
++            zh = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
++                  or os.environ.get("LANG", "")).startswith("zh")
++            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
++            box.set_halign(Gtk.Align.CENTER)
++            box.set_valign(Gtk.Align.CENTER)
++            box.append(Gtk.Label(label="网页进程已退出" if zh else "The page process stopped."))
++            button = Gtk.Button(label="重新加载" if zh else "Reload page")
++            button.connect("clicked", self.retry_page)
++            box.append(button)
++            self.notice = box
++            self.stack.add_child(box)
++        self.stack.set_visible_child(self.notice)
++        web_stage("recovery-shown")
++
++    def retry_page(self, *_):
++        tab = self.tabs[self.cur]
++        if not tab.failed or tab.view is None:
++            return
++        tab.failed = False
++        self.stack.set_visible_child(tab.view)
++        web_stage("retry-request")
++        tab.view.load_uri(tab.url)
++
++    def on_web_process_terminated(self, _view, reason):
++        web_stage("web-process-terminated")
++        print(
++            f"cheip-web: engine pid={os.getpid()} web process terminated: {reason}",
++            file=sys.stderr, flush=True,
++        )
++
++        for i, tab in enumerate(self.tabs):
++            if tab.view is _view:
++                tab.failed = True
++                if self.cur == i:
++                    self.show_failure()
++                self.changed()
++                break
++
+     def make_view(self):
++        web_stage("create-view")
+         v = WebKit.WebView(network_session=self.session, web_context=self.ctx, user_content_manager=self.ucm)
+         s = v.get_settings()
+         s.set_user_agent(UA_DESK if DESK else UA)
+@@ -754,12 +910,14 @@ class Engine(Gtk.ApplicationWindow):
+         s.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS if GPU else WebKit.HardwareAccelerationPolicy.NEVER)
+         v.set_vexpand(True)
+         v.set_hexpand(True)
++        web_stage("view-settings-done")
+         v.connect("notify::uri", self.changed)
+         v.connect("notify::title", self.changed)
+         v.connect("notify::estimated-load-progress", self.changed)
+         v.connect("notify::is-loading", self.changed)
+         v.connect("create", self.on_create)
+         v.connect("load-changed", self.on_load)
++        v.connect("web-process-terminated", self.on_web_process_terminated)
+         v.connect("run-file-chooser", self.on_file_chooser)
+         # the desktop right-click menu makes no sense under a finger: the
+         # shell shows Copy and the rest for a selection instead
+@@ -919,6 +1077,20 @@ class Engine(Gtk.ApplicationWindow):
+         proc.communicate_utf8_async(None, None, done)
+ 
+     def on_load(self, view, event):
++        if event == WebKit.LoadEvent.STARTED:
++            for i, tab in enumerate(self.tabs):
++                if tab.view is view and tab.failed:
++                    tab.failed = False
++                    if self.cur == i:
++                        self.stack.set_visible_child(view)
++            web_stage("started")
++        elif event == WebKit.LoadEvent.COMMITTED:
++            web_stage("committed")
++        elif event == WebKit.LoadEvent.FINISHED:
++            web_stage("finished")
++            if self.local_test and self.local_pending:
++                self.local_pending = False
++                GLib.timeout_add(1500, local_page, view)
+         # every page starts at 100%: a zoom level left by a key or a site
+         # made DuckDuckGo and the next sites huge (04/12). Pinch zoom is a
+         # page scale, not this, so it is not undone
+@@ -931,8 +1103,10 @@ class Engine(Gtk.ApplicationWindow):
+     def ensure_view(self, i):
+         t = self.tabs[i]
+         if t.view is None:
++            t.failed = False
+             t.view = self.make_view()
+             self.stack.add_child(t.view)
++            web_stage("blank-request" if self.local_test else "normal-request")
+             t.view.load_uri(t.url)
+         # keep only the most recent pages alive
+         alive = [k for k, x in enumerate(self.tabs) if x.view is not None and k != i]
+@@ -947,8 +1121,11 @@ class Engine(Gtk.ApplicationWindow):
+     def show_tab(self, i):
+         self.cur = max(0, min(i, len(self.tabs) - 1))
+         v = self.ensure_view(self.cur)
+-        self.stack.set_visible_child(v)
+-        v.grab_focus()
++        if self.tabs[self.cur].failed:
++            self.show_failure()
++        else:
++            self.stack.set_visible_child(v)
++            v.grab_focus()
+         self.changed()
+ 
+     def new_tab(self, url):
+@@ -1081,10 +1258,10 @@ class Engine(Gtk.ApplicationWindow):
+ 
+     # ---- state to the shell ----
+     def state(self):
+-        v = self.tabs[self.cur].view
++        v = None if self.tabs[self.cur].failed else self.tabs[self.cur].view
+         tabs = []
+         for t in self.tabs:
+-            if t.view is not None:
++            if t.view is not None and not t.failed:
+                 t.url = t.view.get_uri() or t.url
+                 t.title = t.view.get_title() or t.title
+             tabs.append({"title": t.title or t.url, "url": t.url})
+@@ -1096,7 +1273,7 @@ class Engine(Gtk.ApplicationWindow):
+             "loading": bool(v and v.is_loading()),
+             "can_back": bool(v and v.can_go_back()),
+             "can_forward": bool(v and v.can_go_forward()),
+-            "secure": uri.startswith("https://"),
++            "secure": not self.tabs[self.cur].failed and uri.startswith("https://"),
+             "tabs": tabs,
+             "cur": self.cur,
+             "lite": self.lite,
+@@ -1107,7 +1284,7 @@ class Engine(Gtk.ApplicationWindow):
+         st = self.state()
+         self.send({"state": st})
+         # remember the tabs (not while a page is still loading: fewer writes)
+-        if not st["loading"]:
++        if not self.local_test and not st["loading"]:
+             try:
+                 os.makedirs(DATA, exist_ok=True)
+                 with open(TABS_FILE + ".tmp", "w") as f:
+@@ -1180,8 +1357,15 @@ class Engine(Gtk.ApplicationWindow):
+             self.changed()
+             return
+         v = self.view()
+-        if "go" in m:
+-            v.load_uri(to_url(m["go"], self.lite))
++        if self.tabs[self.cur].failed and "reload" in m:
++            self.retry_page()
++        elif "go" in m:
++            tab = self.tabs[self.cur]
++            tab.url = to_url(m["go"], self.lite)
++            if tab.failed:
++                tab.failed = False
++                self.stack.set_visible_child(v)
++            v.load_uri(tab.url)
+             v.grab_focus()
+         elif "back" in m:
+             if v.can_go_back():
+@@ -1267,7 +1451,9 @@ class App(Gtk.Application):
+                 GLib.timeout_add_seconds(30, gpu_ok)
+         elif self.url:
+             win.new_tab(self.url)
++        web_stage("present")
+         win.present()
++        web_stage("presented")
+ 
+     def do_open(self, files, n, hint):
+         # a link from another app: a new tab in the open browser

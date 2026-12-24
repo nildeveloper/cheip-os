@@ -1,0 +1,136 @@
+--- a/drivers/power/supply/qcom_smbb.c
++++ b/drivers/power/supply/qcom_smbb.c
+@@ -828,6 +828,125 @@
+ 	.is_enabled = smbb_chg_otg_is_enabled,
+ };
+ 
++/* PM8226 USID 0. Offsets relative to CHGR, not the USID 1 regulators. */
++#define SMBB_CHGR_SUBTYPE	0x005
++#define SMBB_CHGR_TEMP_THRESH	0x066
++#define SMBB_BAT_IF_SUBTYPE	0x205
++#define SMBB_USB_SUBTYPE	0x305
++#define SMBB_USB_RT_STS		0x310
++#define SMBB_USB_VALID_IRQ	BIT(1)
++#define SMBB_BOOST_RT_STS	0x510
++#define SMBB_BOOST_OK_IRQ	BIT(0)
++#define SMBB_BOOST_SUBTYPE	0x505
++#define SMBB_BOOST_VSET		0x541
++#define SMBB_BOOST_CTL		0x546
++#define SMBB_BOOST_EN		BIT(7)
++
++static int smbb_boost_snapshot(struct smbb_charger *chg, char *buf)
++{
++	unsigned int charger, boost, vset, ctl, temp, otg;
++	unsigned int bat_if, usb, present, therm, usb_rt, boost_rt;
++	int ret, uv;
++
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_CHGR_SUBTYPE, &charger);
++	if (ret)
++		return ret;
++	if (charger != 0x01 && charger != 0x31)
++		return sysfs_emit(buf, "charger=%#04x unsupported\n", charger);
++
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BOOST_SUBTYPE, &boost);
++	if (ret)
++		return ret;
++	/* SMBB and SMBBP have different USB workarounds. */
++	if (!((charger == 0x01 && boost == 0x06) ||
++	      (charger == 0x31 && boost == 0x36)))
++		return sysfs_emit(buf, "charger=%#04x boost=%#04x unsupported\n",
++				  charger, boost);
++
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BAT_IF_SUBTYPE, &bat_if);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_USB_SUBTYPE, &usb);
++	if (ret)
++		return ret;
++	if (bat_if != charger + 2 || usb != charger + 3)
++		return sysfs_emit(buf, "charger=%#04x bat_if=%#04x usb=%#04x unsupported\n",
++				  charger, bat_if, usb);
++
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BOOST_VSET, &vset);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BOOST_CTL, &ctl);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_CHGR_TEMP_THRESH, &temp);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_USB_OTG_CTL, &otg);
++	if (ret)
++		return ret;
++
++	/* Live status only. Never read or acknowledge latched interrupts.
++	 * Successive reads are not an atomic interlock or a power measurement.
++	 */
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BAT_PRES_STATUS, &present);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BAT_TEMP_STATUS, &therm);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_USB_RT_STS, &usb_rt);
++	if (ret)
++		return ret;
++	ret = regmap_read(chg->regmap, chg->addr + SMBB_BOOST_RT_STS, &boost_rt);
++	if (ret)
++		return ret;
++
++	/* Programmed selector only. -1 indicates an undocumented code. */
++	uv = -1;
++	if (vset >= 16 && vset <= 42)
++		uv = 4200000 + (vset - 16) * 50000;
++	return sysfs_emit(buf, "charger=%#04x boost=%#04x vset=%#04x set_uv=%d "
++			  "enabled=%u temp_raw=%#04x otg=%u "
++			  "bat_present=%u temp_ok=%u usb_valid=%u boost_ok=%u\n",
++			  charger, boost, vset, uv, !!(ctl & SMBB_BOOST_EN),
++			  temp, !!(otg & OTG_CTL_EN),
++			  !!(present & PRES_STATUS_BAT_PRES), !!(therm & TEMP_STATUS_OK),
++			  !!(usb_rt & SMBB_USB_VALID_IRQ), !!(boost_rt & SMBB_BOOST_OK_IRQ));
++}
++
++static ssize_t flash_supply_show(struct device *dev,
++				 struct device_attribute *attr, char *buf)
++{
++	return smbb_boost_snapshot(dev_get_drvdata(dev), buf);
++}
++static DEVICE_ATTR_RO(flash_supply);
++
++static struct attribute *smbb_makepeace_attrs[] = {
++	&dev_attr_flash_supply.attr,
++	NULL,
++};
++static const struct attribute_group smbb_makepeace_group = {
++	.attrs = smbb_makepeace_attrs,
++};
++
++static void smbb_makepeace_init(struct smbb_charger *chg)
++{
++	struct device *dev = chg->dev;
++	u32 usid;
++
++	if (!of_machine_is_compatible("microsoft,makepeace") ||
++	    !of_device_is_compatible(dev->of_node, "qcom,pm8226-charger") ||
++	    chg->addr != 0x1000 ||
++	    !of_device_is_compatible(dev->parent->of_node, "qcom,pm8226") ||
++	    of_property_read_u32(dev->parent->of_node, "reg", &usid) || usid)
++		return;
++
++	/* Diagnostics must never block charging or cause reads at probe. */
++	if (devm_device_add_group(dev, &smbb_makepeace_group))
++		dev_warn(dev, "flash supply diagnostics unavailable\n");
++}
++
+ static int smbb_charger_probe(struct platform_device *pdev)
+ {
+ 	struct power_supply_config bat_cfg = {};
+@@ -996,6 +1115,7 @@
+ 	}
+ 
+ 	platform_set_drvdata(pdev, chg);
++	smbb_makepeace_init(chg);
+ 
+ 	return 0;
+ }

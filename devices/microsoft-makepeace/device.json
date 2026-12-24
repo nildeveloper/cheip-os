@@ -1,0 +1,13 @@
+{
+  "name": "Microsoft Lumia 640 XL LTE Dual SIM (RM-1096)",
+  "codename": "microsoft-makepeace",
+  "arch": "armv7",
+  "pmos_device": "qcom-msm8226",
+  "soc": "Qualcomm MSM8926",
+  "ram_mb": 1024,
+  "status": "port",
+  "maintainer": "nildeveloper",
+  "works": ["display", "touch", "usb", "gpu", "wifi", "audio-speaker", "bluetooth", "rotation"],
+  "missing": ["camera", "flashlight", "mobile-data", "calls", "sms", "gps", "nfc"],
+  "install": "lumia-sd"
+}

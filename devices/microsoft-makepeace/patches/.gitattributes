@@ -1,0 +1,6 @@
+# Device scripts, tables and nested patch bytes must have reproducible LF endings.
+* text=auto eol=lf
+*.png -text
+# Unified diffs use a space to prefix context lines, including tabs and empty lines.
+# Validate changes inside each patch when applying it with git apply --whitespace=error.
+*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof

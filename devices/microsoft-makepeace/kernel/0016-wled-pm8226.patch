@@ -1,0 +1,75 @@
+--- a/drivers/video/backlight/qcom-wled.c
++++ b/drivers/video/backlight/qcom-wled.c
+@@ -1701,18 +1701,70 @@
+ 	.attrs = pm8226_wled_attrs,
+ };
+ 
++static int pm8226_wled_is_enabled(struct wled *wled)
++{
++	unsigned int value;
++	int ret;
++
++	ret = regmap_read(wled->regmap, wled->ctrl_addr + WLED3_CTRL_REG_MOD_EN, &value);
++	if (ret)
++		return ret;
++
++	return !!(value & WLED3_CTRL_REG_MOD_EN_MASK);
++}
++
++static int pm8226_wled_get_power(struct backlight_device *bl)
++{
++	return pm8226_wled_is_enabled(bl_get_data(bl));
++}
++
++static int pm8226_wled_update_power(struct backlight_device *bl)
++{
++	/* Brightness values from a previous Shell must not drive this switch. */
++	return wled_module_enable(bl_get_data(bl), !backlight_is_blank(bl));
++}
++
++static const struct backlight_ops pm8226_wled_power_ops = {
++	.get_brightness = pm8226_wled_get_power,
++	.update_status = pm8226_wled_update_power,
++};
++
+ static int pm8226_wled_probe(struct device *dev, struct regmap *regmap)
+ {
++	struct backlight_properties props = {
++		.type = BACKLIGHT_RAW,
++		.max_brightness = 1,
++		.brightness = 1,
++	};
++	struct wled *wled;
+ 	u32 address;
++	int ret;
+ 
+ 	if (!of_device_is_compatible(dev->parent->of_node, "qcom,pm8226") ||
+ 	    of_property_read_u32(dev->of_node, "reg", &address) ||
+ 	    address != PM8226_WLED_BASE)
+ 		return dev_err_probe(dev, -EINVAL, "Unexpected PM8226 WLED location\n");
+ 
+-	/* Leave the bootloader configuration in place while it is examined. */
+ 	dev_set_drvdata(dev, regmap);
+-	return devm_device_add_group(dev, &pm8226_wled_group);
++	ret = devm_device_add_group(dev, &pm8226_wled_group);
++	if (ret || !of_machine_is_compatible("microsoft,makepeace"))
++		return ret;
++
++	wled = devm_kzalloc(dev, sizeof(*wled), GFP_KERNEL);
++	if (!wled)
++		return -ENOMEM;
++	wled->regmap = regmap;
++	wled->ctrl_addr = address;
++
++	ret = pm8226_wled_is_enabled(wled);
++	if (ret <= 0)
++		return ret;
++
++	/* Expose power for the lit panel using its existing boot settings. */
++	return PTR_ERR_OR_ZERO(devm_backlight_device_register(dev, "pm8226-wled-power",
++							     dev, wled,
++							     &pm8226_wled_power_ops,
++							     &props));
+ }
+ 
+ static int wled_probe(struct platform_device *pdev)

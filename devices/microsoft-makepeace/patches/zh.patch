@@ -1,0 +1,317 @@
+--- a/shell/build.rs
++++ b/shell/build.rs
+@@ -19,7 +19,7 @@
+     println!("cargo:rerun-if-changed=../translations");
+     // the same files for the words the Rust code shows (src/i18n.rs)
+     let mut langs = String::from("pub static LANGS: &[(&str, &str, &str)] = &[\n");
+-    let names = [("it", "Italiano"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("pt", "Português"), ("ar", "العربية"), ("ru", "Русский"), ("pl", "Polski"), ("nl", "Nederlands"), ("tr", "Türkçe"), ("hu", "Magyar")];
++    let names = [("it", "Italiano"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("pt", "Português"), ("ar", "العربية"), ("ru", "Русский"), ("pl", "Polski"), ("nl", "Nederlands"), ("tr", "Türkçe"), ("hu", "Magyar"), ("zh", "简体中文")];
+     let mut dirs: Vec<_> = std::fs::read_dir("../translations").map(|r| r.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+     dirs.sort();
+     for d in dirs {
+--- a/shell/src/lib.rs
++++ b/shell/src/lib.rs
+@@ -14,6 +14,7 @@
+ #[cfg(feature = "native")]
+ pub mod ctl_camera;
+ pub mod calendar;
++mod pinyin;
+ pub mod ics;
+ pub mod controller;
+ pub mod ctl_cal;
+--- a/shell/src/calendar.rs
++++ b/shell/src/calendar.rs
+@@ -27,12 +27,14 @@
+ pub fn long_label(d: NaiveDate) -> String {
+     let wd = crate::i18n::tr(WEEKDAYS[d.weekday().num_days_from_monday() as usize]);
+     let mo = crate::i18n::tr(MONTHS[d.month0() as usize]);
++    if crate::i18n::current() == "zh" { return format!("{mo}{}日 {wd}", d.day()); }
+     // English "Wednesday, December 9"; the other languages "mercoledì 9 dicembre"
+     if crate::i18n::current() == "en" { format!("{wd}, {mo} {}", d.day()) } else { format!("{wd} {} {mo}", d.day()) }
+ }
+ 
+ /// "Nov 25"
+ pub fn short_label(d: NaiveDate) -> String {
++    if crate::i18n::current() == "zh" { return format!("{}月{}日", d.month(), d.day()); }
+     let mo: String = crate::i18n::tr(MONTHS[d.month0() as usize]).chars().take(3).collect();
+     if crate::i18n::current() == "en" { format!("{mo} {}", d.day()) } else { format!("{} {mo}", d.day()) }
+ }
+--- a/shell/src/controller.rs
++++ b/shell/src/controller.rs
+@@ -2400,7 +2400,7 @@
+     // "November" this year, "Jan 2027" another year (always fits)
+     // the month as a heading: capital first letter in every language
+     let mname: String = { let n = crate::i18n::tr(cal::MONTHS[(m - 1) as usize]); let mut c = n.chars(); c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default() };
+-    let label = if y == st.today.year() { mname } else { format!("{} {}", mname.chars().take(3).collect::<String>(), y) };
++    let label = if y == st.today.year() { mname } else if crate::i18n::current() == "zh" { format!("{y}年{m}月") } else { format!("{} {}", mname.chars().take(3).collect::<String>(), y) };
+     c.set_month_label(label.into());
+     c.set_cells(model(cells));
+     if let Some(date) = NaiveDate::from_ymd_opt(y, m, sel) {
+@@ -2426,7 +2426,7 @@
+             remind: REMIND_MINUTES.iter().position(|m| *m == e.remind).unwrap_or(0) as i32,
+             remind_label: remind_label(e.remind).into(),
+             day: if with_day {
+-                d.map(|d| if d == st.today { "Today".to_string() } else if d == st.today.succ_opt().unwrap_or(d) { "Tomorrow".to_string() } else { cal::short_label(d) }).unwrap_or_default()
++                d.map(|d| if d == st.today { crate::i18n::tr("Today") } else if d == st.today.succ_opt().unwrap_or(d) { crate::i18n::tr("Tomorrow") } else { cal::short_label(d) }).unwrap_or_default()
+             } else {
+                 String::new()
+             }
+@@ -3212,6 +3212,21 @@
+                 ui.global::<Kbd>().invoke_key(t);
+             }
+         });
++        let compose_ui = ui.as_weak();
++        let composition = std::cell::RefCell::new(crate::pinyin::Composition::default());
++        ui.global::<Kbd>().on_compose(move |key| {
++            let Some(ui) = compose_ui.upgrade() else { return };
++            let keyboard = ui.global::<Kbd>();
++            let commit = {
++                let mut state = composition.borrow_mut();
++                let commit = state.input(key.as_str());
++                keyboard.set_preedit(state.raw.as_str().into());
++                keyboard.set_candidates(model(state.candidates().into_iter().map(SharedString::from).collect()));
++                commit
++            };
++            // Commit through the existing Slint/Wayland path after releasing the borrow.
++            if let Some(text) = commit { keyboard.invoke_key(text.into()); }
++        });
+         // On-screen keyboard: every key becomes a real key event for the focused field
+         let w = ui.as_weak();
+         ui.global::<Kbd>().on_key(move |t| {
+--- a/shell/src/ctl_settings.rs
++++ b/shell/src/ctl_settings.rs
+@@ -484,6 +484,9 @@
+         slint::Timer::single_shot(std::time::Duration::from_millis(80), move || {
+             crate::i18n::set(&code);
+             let Some(ui) = w.upgrade() else { return };
++            ui.global::<Kbd>().invoke_reset_ime();
++            ui.global::<Theme>().set_hans(code == "zh");
++            crate::controller::push_clock_force(&ui);
+             if let Some(st) = shared() {
+                 if let Ok(s) = st.try_borrow() {
+                     crate::controller::push_all(&ui, &s);
+@@ -894,7 +897,7 @@
+                 sw("x:autotime", "Set time automatically", "From the internet, when there is a connection", auto),
+             ];
+             if !auto {
+-                v.push(act("act:setdt", "Set date and time", &now.format("%d %b %Y, %H:%M").to_string(), i.get_calendar_f()));
++                v.push(act("act:setdt", "Set date and time", &now.format(if crate::i18n::current() == "zh" { "%Y年%-m月%-d日 %H:%M" } else { "%d %b %Y, %H:%M" }).to_string(), i.get_calendar_f()));
+             }
+             v.push(act("act:tz", "Time zone", &ui.global::<Settings>().get_timezone(), i.get_world_f()));
+             v.push(sw("p:h24", "Use 24-hour format", "13:00", pb(st, "h24", true)));
+@@ -1267,6 +1270,7 @@
+     if let Ok(s) = st.try_borrow() {
+         if let Some(l) = s.store.data.prefs.get("lang") {
+             crate::i18n::set(l);
++            ui.global::<Theme>().set_hans(l == "zh");
+         }
+     }
+     ui.global::<Settings>().on_info_perm(|key, on| {
+--- a/shell/src/ctl_clock.rs
++++ b/shell/src/ctl_clock.rs
+@@ -197,6 +197,13 @@
+ fn until(t: NaiveDateTime, now: NaiveDateTime) -> String {
+     let mins = (t - now).num_minutes() + 1;
+     let (h, m) = (mins / 60, mins % 60);
++    if crate::i18n::current() == "zh" {
++        return match (h, m) {
++            (0, m) => format!("{m} 分钟后"),
++            (h, 0) => format!("{h} 小时后"),
++            (h, m) => format!("{h} 小时 {m} 分钟后"),
++        };
++    }
+     match (h, m) {
+         (0, m) => format!("{} {m} min", crate::i18n::tr("In")),
+         (h, 0) => format!("{} {h} h", crate::i18n::tr("In")),
+@@ -308,7 +315,14 @@
+             let diff = off - local_off;
+             let day = if t.date() > local.naive_local().date() { "Tomorrow" } else if t.date() < local.naive_local().date() { "Yesterday" } else { "Today" };
+             let hours = diff as f32 / 60.0;
+-            let d = if diff == 0 {
++            let d = if crate::i18n::current() == "zh" {
++                let day = crate::i18n::tr(day);
++                let delta = diff.abs();
++                let mins = if delta % 60 == 0 { String::new() } else { format!("{}分", delta % 60) };
++                let hours = if delta < 60 { String::new() } else { format!("{}小时", delta / 60) };
++                if diff == 0 { format!("{day}，无时差") }
++                else { format!("{day}，{}{}{}", if diff > 0 { "快" } else { "慢" }, hours, mins) }
++            } else if diff == 0 {
+                 format!("{day}, same time")
+             } else {
+                 let h = if hours.fract() == 0.0 { format!("{}", hours.abs() as i32) } else { format!("{:.1}", hours.abs()) };
+@@ -321,7 +335,7 @@
+     // with the time zone), then the cities added, without a copy of it
+     let home = ui.global::<Clock>().get_local_city();
+     let lt = local.naive_local();
+-    let mut all = vec![CityRow { city: home.clone(), time: format!("{:02}:{:02}", lt.hour(), lt.minute()).into(), diff: "Your time zone".into(), night: !(7..19).contains(&lt.hour()), home: true }];
++    let mut all = vec![CityRow { city: home.clone(), time: format!("{:02}:{:02}", lt.hour(), lt.minute()).into(), diff: crate::i18n::tr("Your time zone").into(), night: !(7..19).contains(&lt.hour()), home: true }];
+     all.extend(rows.into_iter().filter(|r| r.city != home));
+     ui.global::<Clock>().set_cities(model(all));
+ }
+--- a/shell/ui/theme.slint
++++ b/shell/ui/theme.slint
+@@ -56,8 +56,9 @@
+     out property <color> state-pressed: self.dark ? #ffffff1f : #0000001a;
+     out property <color> state-hover: self.dark ? #ffffff14 : #00000012;
+ 
+-    out property <string> body: "Google Sans Flex";
+-    out property <string> display: "Google Sans Rounded";
++    in-out property <bool> hans: false;
++    out property <string> body: self.hans ? "Noto Sans SC" : "Google Sans Flex";
++    out property <string> display: self.hans ? "Noto Sans SC" : "Google Sans Rounded";
+ 
+     // Forme
+     out property <length> r-xs: 4px;
+--- a/shell/ui/main.slint
++++ b/shell/ui/main.slint
+@@ -125,7 +125,7 @@
+     preferred-width: 360px;
+     preferred-height: 640px;
+     background: Theme.surface;
+-    default-font-family: "Google Sans Flex";
++    default-font-family: Theme.body;
+ 
+     property <bool> unlocked: Shell.screen != ScreenId.lock;
+     // Screen off: nothing under the black layer is drawn or animated, so the
+@@ -944,10 +944,12 @@
+     property <string> app-now: Shell.app-id;
+     property <ScreenId> screen-now: Shell.screen;
+     property <bool> off-now: Shell.screen-off;
+-    changed app-open-now => { kb-sink.focus(); }
+-    changed app-now => { kb-sink.focus(); }
+-    changed screen-now => { kb-sink.focus(); }
+-    changed off-now => { kb-sink.focus(); }
++    changed app-open-now => { Kbd.reset-ime(); kb-sink.focus(); }
++    changed app-now => { Kbd.reset-ime(); kb-sink.focus(); }
++    changed screen-now => { Kbd.reset-ime(); kb-sink.focus(); }
++    changed off-now => { Kbd.reset-ime(); kb-sink.focus(); }
++    property <bool> ime-open: root.kb-open;
++    changed ime-open => { if (!root.kb-open) { Kbd.reset-ime(); } }
+     kb := Keyboard {
+         // the check key closes it for outside apps too (GTK keeps its field
+         // focused and never says so)
+--- a/shell/ui/keyboard.slint
++++ b/shell/ui/keyboard.slint
+@@ -6,6 +6,18 @@
+ 
+ export global Kbd {
+     callback key(string);
++    callback compose(string);
++    in-out property <bool> zh: false;
++    in property <string> preedit;
++    in property <[string]> candidates;
++    public function reset-ime() {
++        self.compose("cancel");
++        self.zh = false;
++    }
++    public function accept-word() {
++        if (self.candidates.length > 0) { self.compose("0"); }
++        else { self.compose("literal"); }
++    }
+     // Edit actions on the focused field: "a" select all, "x" cut, "c" copy, "v" paste
+     callback edit(string);
+     // Every tap: haptic tick (Rust, if enabled in Settings)
+@@ -178,9 +190,10 @@
+     spacing: 5px;
+     for k in root.keys: KeyCap {
+         label: Kbd.shift && !Kbd.symbols ? k.to-uppercase() : k;
+-        alts: Kbd.shift && !Kbd.symbols ? Alts.up(k) : Alts.of(k);
++        alts: Kbd.zh ? [] : (Kbd.shift && !Kbd.symbols ? Alts.up(k) : Alts.of(k));
+         tap => {
+-            Kbd.key(self.label);
++            if (Kbd.zh && !Kbd.symbols && !Kbd.shift) { Kbd.compose(k); }
++            else { Kbd.key(self.label); }
+             Kbd.shift = false;
+             Kbd.selecting = false;
+         }
+@@ -208,7 +221,29 @@
+ 
+         // Edit bar, like Gboard's: icons only when they can act. Select all,
+         // then Cut and Copy; Paste and the clipboard once something is copied
+-        HorizontalLayout {
++        if Kbd.preedit != "": HorizontalLayout {
++            height: root.bar-h;
++            spacing: 3px;
++            Rectangle {
++                width: 19%;
++                Text { text: Kbd.preedit; color: Theme.primary; font-size: 13px; overflow: elide; vertical-alignment: center; }
++                TouchArea { clicked => { Kbd.compose("literal"); } }
++            }
++            for word[i] in Kbd.candidates: Rectangle {
++                horizontal-stretch: 1;
++                background: Theme.container-high;
++                border-radius: 8px;
++                Text {
++                    text: word; color: Theme.on-surface; font-family: Theme.body;
++                    font-size: min(19px, (root.width * 0.81 - 62px) / max(1, Kbd.candidates.length) / max(1, word.character-count));
++                    horizontal-alignment: center; vertical-alignment: center;
++                }
++                TouchArea { clicked => { Kbd.compose("" + i); } }
++            }
++            Rectangle { horizontal-stretch: Kbd.candidates.length > 0 ? 0 : 1; }
++            EditKey { label: "›"; tap => { Kbd.compose("next"); } }
++        }
++        if Kbd.preedit == "": HorizontalLayout {
+             height: root.bar-h;
+             spacing: 4px;
+             EditKey { icon: Icons.text; label: @tr("Select all"); on: Kbd.selecting; tap => { Kbd.edit("a"); Kbd.selecting = true; Kbd.clip-open = false; } }
+@@ -251,19 +286,34 @@
+                 accent: true;
+                 active: Kbd.shift && !Kbd.symbols;
+                 tap => {
++                    if (Kbd.preedit != "") { Kbd.compose("cancel"); }
+                     if (Kbd.symbols) { Kbd.sym2 = !Kbd.sym2; } else { Kbd.shift = !Kbd.shift; }
+                 }
+             }
+             Row { horizontal-stretch: 7; keys: Kbd.symbols ? (Kbd.sym2 ? ["=","÷","×","«","»","•","…"] : ["*","\"","'",":",";","!","?"]) : ["z","x","c","v","b","n","m"]; }
+-            KeyCap { horizontal-stretch: 1.5; icon: Icons.backspace; accent: true; repeat: true; tap => { Kbd.key(Key.Backspace); Kbd.selecting = false; } }
++            KeyCap { horizontal-stretch: 1.5; icon: Icons.backspace; accent: true; repeat: true; tap => { if (Kbd.preedit != "") { Kbd.compose("back"); } else { Kbd.key(Key.Backspace); } Kbd.selecting = false; } }
+         }
+         if !Kbd.clip-open: HorizontalLayout {
+             spacing: 5px;
+-            KeyCap { horizontal-stretch: 1.5; label: Kbd.symbols ? @tr("ABC") : "?123"; accent: true; tap => { Kbd.symbols = !Kbd.symbols; Kbd.sym2 = false; Kbd.shift = false; } }
+-            KeyCap { horizontal-stretch: 1; label: ","; tap => { Kbd.key(","); } }
+-            KeyCap { horizontal-stretch: 5; label: @tr("space"); tap => { Kbd.key(" "); } }
+-            KeyCap { horizontal-stretch: 1; label: "."; tap => { Kbd.key("."); } }
+-            KeyCap { horizontal-stretch: 1.5; icon: Icons.check; accent: true; tap => { Kbd.key(Key.Return); root.done(); } }
++            KeyCap { horizontal-stretch: 1.5; label: Kbd.symbols ? @tr("ABC") : "?123"; accent: true; tap => { Kbd.compose("cancel"); Kbd.symbols = !Kbd.symbols; Kbd.sym2 = false; Kbd.shift = false; } }
++            if Theme.hans: KeyCap {
++                horizontal-stretch: 1.2;
++                label: Kbd.zh ? "中" : "英"; active: Kbd.zh;
++                tap => {
++                    Kbd.compose("cancel"); Kbd.zh = !Kbd.zh;
++                    Kbd.symbols = false; Kbd.shift = false; Kbd.sym2 = false;
++                }
++            }
++            KeyCap { horizontal-stretch: 1; label: Kbd.zh ? "，" : ","; tap => {
++                if (Kbd.preedit != "") { Kbd.accept-word(); }
++                if (Kbd.preedit == "") { Kbd.key(self.label); }
++            } }
++            KeyCap { horizontal-stretch: Theme.hans ? 3.8 : 5; label: @tr("space"); tap => { if (Kbd.preedit != "") { Kbd.accept-word(); } else { Kbd.key(" "); } } }
++            KeyCap { horizontal-stretch: 1; label: Kbd.zh ? "。" : "."; tap => {
++                if (Kbd.preedit != "") { Kbd.accept-word(); }
++                if (Kbd.preedit == "") { Kbd.key(self.label); }
++            } }
++            KeyCap { horizontal-stretch: 1.5; icon: Icons.check; accent: true; tap => { if (Kbd.preedit != "") { Kbd.accept-word(); } else { Kbd.key(Key.Return); root.done(); } } }
+         }
+     }
+ }
+--- a/shell/ui/setup.slint
++++ b/shell/ui/setup.slint
+@@ -137,14 +137,14 @@
+         Text { x: 24px; y: 72px; text: @tr("Date"); color: Theme.on-surface; font-family: Theme.display; font-size: 30px; font-weight: 500; }
+         Text {
+             x: 24px; y: 112px;
+-            text: root.month-long[Setup.month - 1] + " " + Setup.day + ", " + Setup.year;
++            text: Theme.hans ? Setup.year + "年" + Setup.month + "月" + Setup.day + "日" : root.month-long[Setup.month - 1] + " " + Setup.day + ", " + Setup.year;
+             color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px;
+         }
+         // month + year header: tap opens the years
+         Rectangle {
+             x: 16px; y: 146px; width: yl.preferred-width + 52px; height: 44px; border-radius: 22px;
+             background: ya.pressed ? Theme.container-highest : transparent;
+-            yl := Text { x: 12px; text: root.month-long[Setup.month - 1] + " " + Setup.year; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 600; }
++            yl := Text { x: 12px; text: Theme.hans ? Setup.year + "年" + Setup.month + "月" : root.month-long[Setup.month - 1] + " " + Setup.year; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 600; }
+             Icon { x: yl.preferred-width + 18px; d: dstep.years ? Icons.expand-less : Icons.expand-more; size: 22px; tint: Theme.on-surface-variant; }
+             ya := TouchArea { clicked => { dstep.years = !dstep.years; } }
+         }
