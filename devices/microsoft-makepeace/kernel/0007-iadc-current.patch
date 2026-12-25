@@ -1,0 +1,78 @@
+Subject: [PATCH] iio: adc: qcom-spmi-iadc: preserve current sign and scale
+
+Keep the ADC-offset difference signed. Convert the sensed voltage and
+resistance to microamperes for the existing 0.001 mA IIO scale, and
+reject results which cannot be represented by the IIO integer value.
+
+The stock division of microvolts by microohms truncates the result to
+whole amperes. An unsigned ADC delta also wraps when the reading is
+below the calibrated offset.
+
+Based on the signed conversion in the Qualcomm downstream driver and
+MahanHD/postmarketos-amami 0752c9a41a711f86274e233ce040f213a979bccc.
+
+RM-1096 test (Linux 6.16.12-makepeace): Checked the signed qcom-spmi-iadc
+module. Current calibration remains unverified.
+
+diff --git a/drivers/iio/adc/qcom-spmi-iadc.c b/drivers/iio/adc/qcom-spmi-iadc.c
+--- a/drivers/iio/adc/qcom-spmi-iadc.c
++++ b/drivers/iio/adc/qcom-spmi-iadc.c
+@@ -10,12 +10,14 @@
+ #include <linux/iio/iio.h>
+ #include <linux/interrupt.h>
+ #include <linux/kernel.h>
++#include <linux/math64.h>
+ #include <linux/mutex.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+ #include <linux/slab.h>
++#include <linux/units.h>
+ 
+ /* IADC register and bit definition */
+ #define IADC_REVISION2				0x1
+@@ -311,8 +313,9 @@
+ 			 int *val, int *val2, long mask)
+ {
+ 	struct iadc_chip *iadc = iio_priv(indio_dev);
+-	s32 isense_ua, vsense_uv;
+-	u16 adc_raw, vsense_raw;
++	s64 isense_ua, vsense_uv;
++	s32 vsense_raw;
++	u16 adc_raw;
+ 	int ret;
+ 
+ 	switch (mask) {
+@@ -323,18 +326,22 @@
+ 		if (ret < 0)
+ 			return ret;
+ 
+-		vsense_raw = adc_raw - iadc->offset[chan->channel];
+-
+-		vsense_uv = vsense_raw * IADC_REF_GAIN_MICRO_VOLTS;
+-		vsense_uv /= (s32)iadc->gain - iadc->offset[chan->channel];
+-
+-		isense_ua = vsense_uv / iadc->rsense[chan->channel];
+-
+-		dev_dbg(iadc->dev, "off %d gain %d adc %d %duV I %duA\n",
++		/* Readings below the zero-current offset have a negative delta. */
++		vsense_raw = (s32)adc_raw - iadc->offset[chan->channel];
++		vsense_uv = div_s64((s64)vsense_raw * IADC_REF_GAIN_MICRO_VOLTS,
++				    (s32)iadc->gain - iadc->offset[chan->channel]);
++
++		/* Convert amperes (uV / uOhm) to microamperes for the IIO scale. */
++		isense_ua = div64_s64(vsense_uv * (s64)MICRO,
++				     iadc->rsense[chan->channel]);
++		if (isense_ua < INT_MIN || isense_ua > INT_MAX)
++			return -ERANGE;
++
++		dev_dbg(iadc->dev, "off %d gain %d adc %d %llduV I %llduA\n",
+ 			iadc->offset[chan->channel], iadc->gain,
+ 			adc_raw, vsense_uv, isense_ua);
+ 
+-		*val = isense_ua;
++		*val = (int)isense_ua;
+ 		return IIO_VAL_INT;
+ 	case IIO_CHAN_INFO_SCALE:
+ 		*val = 0;

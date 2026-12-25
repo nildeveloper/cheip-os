@@ -3,13 +3,29 @@
 # Stage boot files for a BMA250E-equipped Lumia 640 XL (Makepeace).
 set -efu
 die() { echo "$*" >&2; exit 1; }
+here=$(realpath "$(dirname "$0")")
+if [ "$#" -eq 3 ] && [ "$1" = dtb ]; then
+    exec python3 -B "$here/kernel/board.py" "$2" "$3"
+fi
+if [ "$#" -eq 2 ] && [ "$1" = kernel ]; then
+    exec bash "$here/kernel/build.sh" "$2"
+fi
 lte=no
+payload=
 if [ "${1-}" = --msm8926 ]; then
     lte=yes
     shift
+elif [ "$#" -eq 3 ]; then
+    # A kernel payload selects the RM-1096 development build.
+    lte=yes
+    payload=$(realpath "$3")
+    set -- "$1" "$2"
 fi
 if [ "$#" -ne 2 ]; then
     echo "Usage: $0 [--msm8926] STOCK_BOOT_DIRECTORY NEW_OUTPUT_DIRECTORY" >&2
+    echo "       $0 kernel NEW_WORK_DIRECTORY" >&2
+    echo "       $0 dtb BASE.dtb OUT.dtb" >&2
+    echo "       $0 STOCK_BOOT_DIRECTORY NEW_OUTPUT_DIRECTORY KERNEL_PAYLOAD" >&2
     exit 2
 fi
 name=qcom-msm8226-microsoft-makepeace.dtb
@@ -128,24 +144,36 @@ entry=$(awk -v xl="/xl/$name" -v root="/$name" '
 
 mkdir -- "$out"
 mkdir "$out/xl" "$out/extlinux"
-# Edit the binary directly. A DTS round trip with dtc 1.7.0 can corrupt
-# cpu-release-addr on the parked cores by treating the cells as strings.
-cat "$base" > "$dtb"
-if [ "$sensor" = "$old" ]; then
-    fdtput -r "$dtb" "$old"
-    fdtput -c "$dtb" "$accel"
-    fdtput -ts "$dtb" "$accel" compatible bosch,bma250e
-    fdtput -tx "$dtb" "$accel" reg 18
-    fdtput -tx "$dtb" "$accel" vdd-supply "$vdd"
-    fdtput -tx "$dtb" "$accel" vddio-supply "$io"
-    fdtput -ts -- "$dtb" "$accel" mount-matrix -1 0 0 0 -1 0 0 0 1
-fi
-fdtput -tu "$dtb" "$wifi" interrupts 0 145 4 0 146 4
-if [ "$lte" = yes ]; then
-    if fdtget -p "$dtb" "$mss" | grep -qx 'qcom,ext-bhs-reg'; then
-        fdtput -d "$dtb" "$mss" qcom,ext-bhs-reg
+if [ -n "$payload" ]; then
+    (cd "$payload" && sha256sum --quiet --strict -c SHA256SUMS)
+    if [ "$(cat "$payload/kernelrelease.txt")" != 6.16.12-makepeace ]; then
+        echo "Expected a 6.16.12-makepeace kernel payload" >&2
+        exit 1
     fi
-    fdtput -ts "$dtb" "$mss" compatible qcom,msm8926-mss-pil
+    # Only the board kernel has the PM8226 drivers for the extended tree.
+    python3 -B "$here/kernel/board.py" "$base" "$dtb"
+    bash "$here/kernel/initramfs.sh" "$payload" "$1/initramfs" "$out/initramfs"
+    install -m 0644 "$payload/vmlinuz" "$out/vmlinuz"
+else
+    # Edit the binary directly. A DTS round trip with dtc 1.7.0 can corrupt
+    # cpu-release-addr on the parked cores by treating the cells as strings.
+    cat "$base" > "$dtb"
+    if [ "$sensor" = "$old" ]; then
+        fdtput -r "$dtb" "$old"
+        fdtput -c "$dtb" "$accel"
+        fdtput -ts "$dtb" "$accel" compatible bosch,bma250e
+        fdtput -tx "$dtb" "$accel" reg 18
+        fdtput -tx "$dtb" "$accel" vdd-supply "$vdd"
+        fdtput -tx "$dtb" "$accel" vddio-supply "$io"
+        fdtput -ts -- "$dtb" "$accel" mount-matrix -1 0 0 0 -1 0 0 0 1
+    fi
+    fdtput -tu "$dtb" "$wifi" interrupts 0 145 4 0 146 4
+    if [ "$lte" = yes ]; then
+        if fdtget -p "$dtb" "$mss" | grep -qx 'qcom,ext-bhs-reg'; then
+            fdtput -d "$dtb" "$mss" qcom,ext-bhs-reg
+        fi
+        fdtput -ts "$dtb" "$mss" compatible qcom,msm8926-mss-pil
+    fi
 fi
 for cpu in 1 2 3; do
     node=/cpus/cpu@$cpu

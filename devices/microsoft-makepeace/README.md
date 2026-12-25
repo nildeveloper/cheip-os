@@ -12,6 +12,25 @@ The [web installer](../../site/app.js) selects the 640 XL tree. The manual
 [steps below](#install) update both copies and `extlinux/extlinux.conf`, keeping
 the release kernel, initramfs, modules and userspace.
 
+## Which kernel to test
+
+- **Shared kernel** — Follow [Install](#install) for a confirmed BMA250E phone. Use the boot files from the release on the card. This is the same procedure as the device PR.
+- **RM-1096 only** — The [optional board kernel](kernel/README.md) includes 16 patches and requires a fresh 0.6.46 card, matching modules, initramfs and extended DTB. Both manual paths keep the upstream desktop and services.
+- **Full development image** — The instructions below cover the RM-1096 image with the board kernel, modified desktop, services and apps. It also uses 0.6.46. Test each path on a separate card.
+
+## Full development image
+
+[Build guide](docs/BUILD.md) · [Patch index](docs/PATCHES.md) · [Fresh-card tests](docs/TESTING.md)
+
+1. Keep your working SD bootloader and original card. Back up your data.
+2. Extract the development artifact. Check the model and commit in `build-info.json`.
+   Run `sha256sum -c SHA256SUMS` or, on macOS, `shasum -a 256 -c SHA256SUMS`.
+3. Write the verified `.img.xz` to a spare microSD with Etcher. **This erases the selected disk.**
+   The board kernel, modules, device tree and boot entry are already included.
+   Skip the manual installation below.
+4. Power off to swap cards, leave debug mode and boot. Change the password after setup.
+   To roll back, power off and reinsert your original card.
+
 ## Board changes
 
 - Replace the Kionix node at 0x1e with the BMA250E observed at 0x18.

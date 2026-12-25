@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Board changes against the pinned 0.6.46 Makepeace DTB. Phandles belong to that exact base.
+
+// dtc 1.7.0 prints these cells as strings with ambiguous octal escapes.
+// Preserve the stock parking-protocol addresses across a DTB -> DTS -> DTB round trip.
+&{/cpus/cpu@1} {
+	cpu-release-addr = <0x00302000>;
+};
+
+&{/cpus/cpu@2} {
+	cpu-release-addr = <0x00303000>;
+};
+
+&{/cpus/cpu@3} {
+	cpu-release-addr = <0x00304000>;
+};
+
+&{/remoteproc/smd-edge/rpm-requests/regulators} {
+	lvs1 {
+		status = "disabled";
+	};
+};
+
+&{/soc} {
+	camss@fda0ac00 {
+		clock-names = "top_ahb", "ispif_ahb", "csiphy0_timer", "csiphy1_timer", "csi0_ahb", "csi0", "csi0_phy", "csi0_pix", "csi0_rdi", "csi1_ahb", "csi1", "csi1_phy", "csi1_pix", "csi1_rdi", "ahb", "vfe0", "csi_vfe0", "vfe_ahb", "vfe_axi";
+		clocks = <0x02 0x55 0x02 0x46 0x02 0x52 0x02 0x53 0x02 0x2e 0x02 0x2f 0x02 0x30 0x02 0x31 0x02 0x32 0x02 0x33 0x02 0x34 0x02 0x35 0x02 0x36 0x02 0x37 0x02 0x51 0x02 0x58 0x02 0x42 0x02 0x5a 0x02 0x5b>;
+		compatible = "qcom,msm8226-camss";
+		interrupt-names = "csiphy0", "csiphy1", "csid0", "csid1", "ispif", "vfe0";
+		interrupts = <0x00 0x4e 0x01 0x00 0x4f 0x01 0x00 0x33 0x01 0x00 0x34 0x01 0x00 0x37 0x01 0x00 0x39 0x01>;
+		power-domains = <0x02 0x03>;
+		reg = <0xfda0ac00 0x200 0xfda00030 0x04 0xfda0b000 0x200 0xfda00038 0x04 0xfda08000 0x100 0xfda08400 0x100 0xfda0a000 0x500 0xfda00020 0x10 0xfda10000 0x1000>;
+		reg-names = "csiphy0", "csiphy0_clk_mux", "csiphy1", "csiphy1_clk_mux", "csid0", "csid1", "ispif", "csi_clk_mux", "vfe0";
+		status = "disabled";
+		vdda-supply = <0x145>;
+
+		ports {
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+
+			port@0 {
+				reg = <0x00>;
+
+				endpoint {
+					bus-type = <0x04>;
+					data-lanes = <0x00 0x02 0x03 0x04>;
+				};
+			};
+
+			port@1 {
+				reg = <0x01>;
+
+				endpoint {
+					bus-type = <0x04>;
+					data-lanes = <0x00>;
+				};
+			};
+		};
+	};
+};
+
+&{/soc/cci@fda0c000} {
+	status = "okay";
+};
+
+&{/soc/gpu@fdb00000} {
+	#cooling-cells = <0x02>;
+};
+
+&{/soc/i2c@f9924000} {
+	/delete-node/ accelerometer@1e;
+	accelerometer@18 {
+		compatible = "bosch,bma250e";
+		mount-matrix = "-1", "0", "0", "0", "-1", "0", "0", "0", "1";
+		reg = <0x18>;
+		vdd-supply = <0x25>;
+		vddio-supply = <0x1e>;
+	};
+};
+
+&{/soc/i2c@f9925000} {
+	status = "okay";
+	clock-frequency = <0x61a80>;
+	nfc@28 {
+		compatible = "nxp,pn547", "nxp,nxp-nci-i2c";
+		enable-gpios = <0x26 0x14 0x00>;
+		firmware-gpios = <0x26 0x16 0x00>;
+		interrupt-parent = <0x26>;
+		interrupts = <0x15 0x01>;
+		pinctrl-0 = <0x6a>;
+		pinctrl-names = "default";
+		reg = <0x28>;
+	};
+};
+
+&{/soc/i2c@f9926000} {
+	light-sensor@39 {
+		compatible = "avago,apds9930";
+		led-max-microamp = <0x32c8>;
+		reg = <0x39>;
+		vdd-supply = <0x25>;
+		vddio-supply = <0x1e>;
+	};
+};
+
+&{/soc/pinctrl@fd510000} {
+	cam-mclk0-state {
+		function = "cam_mclk0";
+		pins = "gpio26";
+	};
+	cam-mclk1-state {
+		function = "cam_mclk1";
+		pins = "gpio27";
+	};
+	nfc-irq-state {
+		bias-pull-down;
+		function = "gpio";
+		phandle = <0x6a>;
+		pins = "gpio21";
+	};
+};
+
+&{/soc/remoteproc@fb204000/smd-edge/wcnss/wifi} {
+	interrupts = <0x00 0x91 0x04 0x00 0x92 0x04>;
+};
+
+&{/soc/remoteproc@fc880000} {
+	/delete-property/ qcom,ext-bhs-reg;
+	compatible = "qcom,msm8926-mss-pil";
+};
+
+&{/soc/spmi@fc4cf000/pm8226@1} {
+	backlight@d800 {
+		compatible = "qcom,pm8226-wled";
+		label = "panel-wled";
+		reg = <0xd800>;
+	};
+	led-controller@d300 {
+		compatible = "qcom,pm8226-flash-led";
+		reg = <0xd300>;
+	};
+};

@@ -1,0 +1,81 @@
+name: Lumia 640 XL RM-1096 microSD
+run-name: Makepeace · ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'makepeace-ci-*'
+
+permissions:
+  contents: read
+
+env:
+  DEVICE: devices/microsoft-makepeace
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install ARM kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison clang flex kmod libelf-dev libssl-dev lld llvm pahole zstd
+      - name: Build board kernel and signed modules
+        run: |
+          bash "$DEVICE/build.sh" kernel "$RUNNER_TEMP/build"
+          tar -C "$RUNNER_TEMP/build" -cf kernel.tar payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: makepeace-kernel
+          path: kernel.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  image:
+    needs: kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: makepeace-kernel
+      - name: Prepare the source and verify the hardware fixes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cpio device-tree-compiler e2fsprogs fontconfig kmod patchelf python3-fonttools python3-libfdt python3-polib zstd
+          python3 -m pip install --no-deps --require-hashes --target "$RUNNER_TEMP/lexicon" -r "$DEVICE/pkg/zh-CN/requirements.txt"
+          export PYTHONPATH="$RUNNER_TEMP/lexicon:/usr/lib/python3/dist-packages"
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          tar -xf kernel.tar
+          bash "$DEVICE/build/prepare.sh" "$RUNNER_TEMP/prepared"
+          bash "$DEVICE/build/check.sh" "$RUNNER_TEMP/prepared/source"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-musleabihf
+      - name: Verify Chinese and build the ARMv7 desktop
+        env:
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          bash "$DEVICE/pkg/zh-CN/test.sh" "$PWD" "$RUNNER_TEMP/prepared/rootfs/usr/share/fonts/cheip-zh/NotoSansSC.ttf"
+          sh scripts/cross-sysroot.sh "$RUNNER_TEMP/sysroot"
+          bash "$DEVICE/build/build-shell.sh" "$RUNNER_TEMP/prepared/source" "$RUNNER_TEMP/sysroot" "$RUNNER_TEMP/cheip-shell"
+      - name: Assemble and read back both partitions
+        run: |
+          curl --retry 3 -fLsS https://github.com/cheipstudio-cmyk/cheip-os/releases/download/v0.6.46/dist-qcom-msm8226.img.xz -o base.img.xz
+          bash "$DEVICE/build/image.sh" base.img.xz "$RUNNER_TEMP/prepared" "$RUNNER_TEMP/cheip-shell" payload dist
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: makepeace-rm1096-sd-${{ github.run_number }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

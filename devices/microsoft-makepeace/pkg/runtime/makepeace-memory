@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# SPDX-License-Identifier: GPL-3.0-or-later
+description="RM-1096 service memory priorities"
+command=/usr/libexec/cheip/protect-services
+command_background=true
+pidfile=/run/makepeace-memory.pid
+
+depend() {
+    need localmount
+    after udev
+}
+
+start() {
+    [ "$(uname -r)" = @KERNELRELEASE@ ] || return 0
+    default_start
+}

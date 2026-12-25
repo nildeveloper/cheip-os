@@ -1,0 +1,58 @@
+Subject: [PATCH] media: ccs: report the active pixel array dimensions
+
+Use the source pad format for pixel array frame size enumeration. Reject
+other indices so userspace cannot select an unsupported size.
+
+RM-1096 test (Linux 6.16.12-makepeace): Checked the ARMv7 CCS module. No
+live pixel array was available.
+
+--- a/drivers/media/i2c/ccs/ccs-core.c
++++ b/drivers/media/i2c/ccs/ccs-core.c
+@@ -2058,6 +2058,39 @@
+ 	return rval;
+ }
+ 
++/*
++ * The pixel array has one source pad. Its format is fixed for a given
++ * state. Binning and scaling are handled by separate subdevices. Report
++ * only what G_FMT returns, without inventing sensor modes or touching HW.
++ */
++static int ccs_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	struct ccs_subdev *ssd = to_ccs_subdev(sd);
++	struct v4l2_subdev_format fmt = {
++		.which = fse->which,
++		.pad = fse->pad,
++	};
++	int ret;
++
++	if (ssd != ssd->sensor->pixel_array)
++		return -ENOIOCTLCMD;
++	if (fse->index || fse->stream || fse->pad != CCS_PA_PAD_SRC)
++		return -EINVAL;
++
++	ret = ccs_get_format(sd, state, &fmt);
++	if (ret)
++		return ret;
++	if (fmt.format.code != fse->code || !fmt.format.width || !fmt.format.height)
++		return -EINVAL;
++
++	fse->min_width = fse->max_width = fmt.format.width;
++	fse->min_height = fse->max_height = fmt.format.height;
++
++	return 0;
++}
++
+ static void ccs_get_crop_compose(struct v4l2_subdev *subdev,
+ 				 struct v4l2_subdev_state *sd_state,
+ 				 struct v4l2_rect **crops,
+@@ -3046,6 +3079,7 @@
+ 
+ static const struct v4l2_subdev_pad_ops ccs_pad_ops = {
+ 	.enum_mbus_code = ccs_enum_mbus_code,
++	.enum_frame_size = ccs_enum_frame_size,
+ 	.get_fmt = ccs_get_format,
+ 	.set_fmt = ccs_set_format,
+ 	.get_selection = ccs_get_selection,

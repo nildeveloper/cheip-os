@@ -1,0 +1,190 @@
+Subject: [PATCH] leds: qcom: read the legacy PM8226 flash peripheral ID
+
+The PM8226 flash controller has a different register layout and power path
+from the newer controllers supported by the driver. Read its peripheral
+type and subtype without setting current, enabling boost or registering an
+LED class device. Keep the common driver path for existing compatibles.
+
+Reference: Qualcomm PM8226 downstream flash block, 4cf2942c5ecf6302c6cd70927544258a4fcfa38f.
+
+RM-1096 test (Linux 6.16.12-makepeace): Checked the built-in flash driver
+and PM8226 DT node. No LED was driven.
+
+diff --git a/Documentation/devicetree/bindings/leds/qcom,spmi-flash-led.yaml b/Documentation/devicetree/bindings/leds/qcom,spmi-flash-led.yaml
+--- a/Documentation/devicetree/bindings/leds/qcom,spmi-flash-led.yaml
++++ b/Documentation/devicetree/bindings/leds/qcom,spmi-flash-led.yaml
+@@ -20,16 +20,18 @@
+ 
+ properties:
+   compatible:
+-    items:
+-      - enum:
+-          - qcom,pm6150l-flash-led
+-          - qcom,pm660l-flash-led
+-          - qcom,pm8150c-flash-led
+-          - qcom,pm8150l-flash-led
+-          - qcom,pm8350c-flash-led
+-          - qcom,pm8550-flash-led
+-          - qcom,pmi8998-flash-led
+-      - const: qcom,spmi-flash-led
++    oneOf:
++      - const: qcom,pm8226-flash-led
++      - items:
++          - enum:
++              - qcom,pm6150l-flash-led
++              - qcom,pm660l-flash-led
++              - qcom,pm8150c-flash-led
++              - qcom,pm8150l-flash-led
++              - qcom,pm8350c-flash-led
++              - qcom,pm8550-flash-led
++              - qcom,pmi8998-flash-led
++          - const: qcom,spmi-flash-led
+ 
+   reg:
+     maxItems: 1
+@@ -85,6 +87,16 @@
+   - compatible
+   - reg
+ 
++allOf:
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: qcom,pm8226-flash-led
++    then:
++      patternProperties:
++        "^led-[0-3]$": false
++
+ additionalProperties: false
+ 
+ examples:
+diff --git a/drivers/leds/flash/leds-qcom-flash.c b/drivers/leds/flash/leds-qcom-flash.c
+--- a/drivers/leds/flash/leds-qcom-flash.c
++++ b/drivers/leds/flash/leds-qcom-flash.c
+@@ -8,9 +8,11 @@
+ #include <linux/leds.h>
+ #include <linux/led-class-flash.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/property.h>
+ #include <linux/regmap.h>
++#include <linux/sysfs.h>
+ #include <media/v4l2-flash-led-class.h>
+ 
+ /* registers definitions */
+@@ -808,6 +810,65 @@
+ 	return qcom_flash_v4l2_init(dev, led, node);
+ }
+ 
++struct qcom_pm8226_flash_id {
++	unsigned int type;
++	unsigned int subtype;
++};
++
++static ssize_t peripheral_type_show(struct device *dev,
++				    struct device_attribute *attr, char *buf)
++{
++	const struct qcom_pm8226_flash_id *id = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "0x%02x\n", id->type);
++}
++static DEVICE_ATTR_RO(peripheral_type);
++
++static ssize_t peripheral_subtype_show(struct device *dev,
++				       struct device_attribute *attr, char *buf)
++{
++	const struct qcom_pm8226_flash_id *id = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "0x%02x\n", id->subtype);
++}
++static DEVICE_ATTR_RO(peripheral_subtype);
++
++static struct attribute *qcom_pm8226_flash_attrs[] = {
++	&dev_attr_peripheral_type.attr,
++	&dev_attr_peripheral_subtype.attr,
++	NULL,
++};
++
++static const struct attribute_group qcom_pm8226_flash_group = {
++	.attrs = qcom_pm8226_flash_attrs,
++};
++
++static int qcom_pm8226_flash_identify(struct device *dev, struct regmap *regmap,
++				     u32 base)
++{
++	struct qcom_pm8226_flash_id *id;
++	int ret;
++
++	if (!of_device_is_compatible(dev->parent->of_node, "qcom,pm8226") ||
++	    base != 0xd300)
++		return dev_err_probe(dev, -EINVAL, "Unexpected PM8226 flash location\n");
++
++	id = devm_kzalloc(dev, sizeof(*id), GFP_KERNEL);
++	if (!id)
++		return -ENOMEM;
++
++	/* The legacy block needs its own boost and LED output configuration. */
++	ret = regmap_read(regmap, base + FLASH_TYPE_REG, &id->type);
++	if (ret)
++		return dev_err_probe(dev, ret, "Read PM8226 flash peripheral type\n");
++	ret = regmap_read(regmap, base + FLASH_SUBTYPE_REG, &id->subtype);
++	if (ret)
++		return dev_err_probe(dev, ret, "Read PM8226 flash peripheral subtype\n");
++
++	dev_set_drvdata(dev, id);
++	return devm_device_add_group(dev, &qcom_pm8226_flash_group);
++}
++
+ static int qcom_flash_led_probe(struct platform_device *pdev)
+ {
+ 	struct qcom_flash_data *flash_data;
+@@ -818,10 +879,6 @@
+ 	int count, i, rc;
+ 	u32 val, reg_base;
+ 
+-	flash_data = devm_kzalloc(dev, sizeof(*flash_data), GFP_KERNEL);
+-	if (!flash_data)
+-		return -ENOMEM;
+-
+ 	regmap = dev_get_regmap(dev->parent, NULL);
+ 	if (!regmap) {
+ 		dev_err(dev, "Failed to get parent regmap\n");
+@@ -833,6 +890,13 @@
+ 		dev_err(dev, "Failed to get register base address, rc=%d\n", rc);
+ 		return rc;
+ 	}
++
++	if (of_device_is_compatible(dev->of_node, "qcom,pm8226-flash-led"))
++		return qcom_pm8226_flash_identify(dev, regmap, reg_base);
++
++	flash_data = devm_kzalloc(dev, sizeof(*flash_data), GFP_KERNEL);
++	if (!flash_data)
++		return -ENOMEM;
+ 
+ 	rc = regmap_read(regmap, reg_base + FLASH_TYPE_REG, &val);
+ 	if (rc < 0) {
+@@ -927,8 +991,12 @@
+ 
+ static void qcom_flash_led_remove(struct platform_device *pdev)
+ {
+-	struct qcom_flash_data *flash_data = platform_get_drvdata(pdev);
+-
++	struct qcom_flash_data *flash_data;
++
++	if (of_device_is_compatible(pdev->dev.of_node, "qcom,pm8226-flash-led"))
++		return;
++
++	flash_data = platform_get_drvdata(pdev);
+ 	while (flash_data->v4l2_flash[flash_data->leds_count] && flash_data->leds_count)
+ 		v4l2_flash_release(flash_data->v4l2_flash[flash_data->leds_count--]);
+ 
+@@ -936,6 +1004,7 @@
+ }
+ 
+ static const struct of_device_id qcom_flash_led_match_table[] = {
++	{ .compatible = "qcom,pm8226-flash-led" },
+ 	{ .compatible = "qcom,spmi-flash-led" },
+ 	{ }
+ };
