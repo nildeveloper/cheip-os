@@ -1,5 +1,5 @@
 diff --git a/system/cheip-web/cheip-web b/system/cheip-web/cheip-web
-index 514655c..89fb497 100755
+index 514655c..bc00ab5 100755
 --- a/system/cheip-web/cheip-web
 +++ b/system/cheip-web/cheip-web
 @@ -6,7 +6,7 @@
@@ -144,7 +144,7 @@ index 514655c..89fb497 100755
          # the tabs of last time, then the link that opened us (if any)
          try:
              with open(TABS_FILE) as f:
-@@ -698,31 +768,75 @@ class Engine(Gtk.ApplicationWindow):
+@@ -698,31 +768,79 @@ class Engine(Gtk.ApplicationWindow):
          try:
              m = WebKit.MemoryPressureSettings.new()
              m.set_memory_limit(400)
@@ -177,7 +177,11 @@ index 514655c..89fb497 100755
 +        except (AttributeError, OSError):
 +            web_stage("library-unavailable")
 +            return
-+        if digest == "51a1176629779029eeb56536f46a9fa8b7cd3ff742b269634986a862d86e7c64":
++        # The two releases ship different builds under the same soname.
++        if digest in (
++            "34cfd2866e9f8f7092b3f8ae5bba79512838108a29c62e62d9af1563cec61999",  # 0.6.46
++            "51a1176629779029eeb56536f46a9fa8b7cd3ff742b269634986a862d86e7c64",  # verified earlier card
++        ):
 +            web_stage("library-matched")
 +            GLib.idle_add(self.compile_rules)
 +        else:
@@ -230,7 +234,7 @@ index 514655c..89fb497 100755
          for t in self.tabs:
              if t.view is not None:
                  s = t.view.get_settings()
-@@ -739,7 +853,49 @@ class Engine(Gtk.ApplicationWindow):
+@@ -739,7 +857,49 @@ class Engine(Gtk.ApplicationWindow):
              self.last_sel = sel
              self.send({"selection": sel})
  
@@ -280,7 +284,7 @@ index 514655c..89fb497 100755
          v = WebKit.WebView(network_session=self.session, web_context=self.ctx, user_content_manager=self.ucm)
          s = v.get_settings()
          s.set_user_agent(UA_DESK if DESK else UA)
-@@ -754,12 +910,14 @@ class Engine(Gtk.ApplicationWindow):
+@@ -754,12 +914,14 @@ class Engine(Gtk.ApplicationWindow):
          s.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.ALWAYS if GPU else WebKit.HardwareAccelerationPolicy.NEVER)
          v.set_vexpand(True)
          v.set_hexpand(True)
@@ -295,7 +299,7 @@ index 514655c..89fb497 100755
          v.connect("run-file-chooser", self.on_file_chooser)
          # the desktop right-click menu makes no sense under a finger: the
          # shell shows Copy and the rest for a selection instead
-@@ -919,6 +1077,20 @@ class Engine(Gtk.ApplicationWindow):
+@@ -919,6 +1081,20 @@ class Engine(Gtk.ApplicationWindow):
          proc.communicate_utf8_async(None, None, done)
  
      def on_load(self, view, event):
@@ -316,7 +320,7 @@ index 514655c..89fb497 100755
          # every page starts at 100%: a zoom level left by a key or a site
          # made DuckDuckGo and the next sites huge (04/12). Pinch zoom is a
          # page scale, not this, so it is not undone
-@@ -931,8 +1103,10 @@ class Engine(Gtk.ApplicationWindow):
+@@ -931,8 +1107,10 @@ class Engine(Gtk.ApplicationWindow):
      def ensure_view(self, i):
          t = self.tabs[i]
          if t.view is None:
@@ -327,7 +331,7 @@ index 514655c..89fb497 100755
              t.view.load_uri(t.url)
          # keep only the most recent pages alive
          alive = [k for k, x in enumerate(self.tabs) if x.view is not None and k != i]
-@@ -947,8 +1121,11 @@ class Engine(Gtk.ApplicationWindow):
+@@ -947,8 +1125,11 @@ class Engine(Gtk.ApplicationWindow):
      def show_tab(self, i):
          self.cur = max(0, min(i, len(self.tabs) - 1))
          v = self.ensure_view(self.cur)
@@ -341,7 +345,7 @@ index 514655c..89fb497 100755
          self.changed()
  
      def new_tab(self, url):
-@@ -1081,10 +1258,10 @@ class Engine(Gtk.ApplicationWindow):
+@@ -1081,10 +1262,10 @@ class Engine(Gtk.ApplicationWindow):
  
      # ---- state to the shell ----
      def state(self):
@@ -354,7 +358,7 @@ index 514655c..89fb497 100755
                  t.url = t.view.get_uri() or t.url
                  t.title = t.view.get_title() or t.title
              tabs.append({"title": t.title or t.url, "url": t.url})
-@@ -1096,7 +1273,7 @@ class Engine(Gtk.ApplicationWindow):
+@@ -1096,7 +1277,7 @@ class Engine(Gtk.ApplicationWindow):
              "loading": bool(v and v.is_loading()),
              "can_back": bool(v and v.can_go_back()),
              "can_forward": bool(v and v.can_go_forward()),
@@ -363,7 +367,7 @@ index 514655c..89fb497 100755
              "tabs": tabs,
              "cur": self.cur,
              "lite": self.lite,
-@@ -1107,7 +1284,7 @@ class Engine(Gtk.ApplicationWindow):
+@@ -1107,7 +1288,7 @@ class Engine(Gtk.ApplicationWindow):
          st = self.state()
          self.send({"state": st})
          # remember the tabs (not while a page is still loading: fewer writes)
@@ -372,7 +376,7 @@ index 514655c..89fb497 100755
              try:
                  os.makedirs(DATA, exist_ok=True)
                  with open(TABS_FILE + ".tmp", "w") as f:
-@@ -1180,8 +1357,15 @@ class Engine(Gtk.ApplicationWindow):
+@@ -1180,8 +1361,15 @@ class Engine(Gtk.ApplicationWindow):
              self.changed()
              return
          v = self.view()
@@ -390,7 +394,7 @@ index 514655c..89fb497 100755
              v.grab_focus()
          elif "back" in m:
              if v.can_go_back():
-@@ -1267,7 +1451,9 @@ class App(Gtk.Application):
+@@ -1267,7 +1455,9 @@ class App(Gtk.Application):
                  GLib.timeout_add_seconds(30, gpu_ok)
          elif self.url:
              win.new_tab(self.url)

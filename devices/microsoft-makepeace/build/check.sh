@@ -20,4 +20,5 @@ done
 sh "$x/boot-test.sh" "$src/system/cheip-firmware"
 sh "$x/nv-test.sh" "$src/system/cheip-firmware" "$src/firmware/WCNSS_qcom_wlan_nv_wcn3620.bin"
 sh "$x/backup-test.sh" "$src/system/cheip-firmware"
+python3 -B "$x/browser-test.py" "$src/system/cheip-web/cheip-web"
 python3 -B "$d/checks.py" "$src"
