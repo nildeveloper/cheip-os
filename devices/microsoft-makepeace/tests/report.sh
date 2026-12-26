@@ -84,11 +84,25 @@ done
 if [ -r /var/log/cheip-firmware.txt ]; then
     grep -E '^rm1096-boot=[a-z-]+ at=[0-9.]+$' /var/log/cheip-firmware.txt || :
 fi
+# Only report phase names and monotonic seconds for the running shell.
+if [ -r /var/log/cheip-shell.log ]; then
+    awk -v pid="$(pidof cheip-shell 2>/dev/null)" '
+        $1=="cheip-shell:" && $2=="startup" && $4=="pid=" pid &&
+        $3 ~ /^phase=(entry|window-start|window-ready|event-loop)$/ &&
+        $5 ~ /^boot_s=[0-9]+[.][0-9]+$/ {print $3, $5}
+        $1=="cheip-frames:" && $2=="pid=" pid && $4=="first=true" &&
+        $3 ~ /^boot_s=[0-9]+[.][0-9]+$/ {print "phase=first-frame", $3}
+    ' /var/log/cheip-shell.log
+fi
 if log=$(dmesg 2>/dev/null); then
     printf '%s\n' "$log" | awk '
-        /start rsp: len 144 status 38,/ { bad++ }
-        /wcn36xx: firmware WLAN version/ { ready++ }
-        /wlan0: associated/ { assoc++ }
+        function stamp(name, line) {
+            if (match(line, /^\[ *[0-9]+\.[0-9]+\]/))
+                print name "=" (substr(line, 2, RLENGTH-2) + 0)
+        }
+        /start rsp: len 144 status 38,/ { if (!bad++) stamp("first-hal38-s", $0) }
+        /wcn36xx: firmware WLAN version/ { if (!ready++) stamp("first-wlan-ready-s", $0) }
+        /wlan0: associated/ { if (!assoc++) stamp("first-association-s", $0) }
         END { print "hal38=" bad+0, "wlan-success=" ready+0, "associations=" assoc+0 }
     '
 else echo kernel-log=unavailable; fi

@@ -217,3 +217,67 @@ if wifi_retry; then exit 1; fi
 grep -q wifi-epoch-changed "$LOG"
 test "$(cat "$wifi_dev/state")" = running
 echo 'PASS: bounded autoboot, shared power reference, changed epoch'
+
+# Replay the two WCNSS boots captured on a fresh RM-1096 card. The first
+# failed three times. The second completed HAL START before a network joined.
+reset_case
+dmesg() {
+    echo '[15.98] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'
+    for n in 1 2 3; do
+        echo 'wcn36xx: ERROR start rsp: len 144 status 38, raw 01'
+        echo 'wcn36xx: ERROR Failed to start chip'
+    done
+    if [ -f "$tmp/recovered" ]; then
+        echo '[31.78] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'
+        echo '[33.73] wcn36xx: firmware WLAN version ok'
+    fi
+}
+sleep() {
+    echo "$1" >> "$tmp/waits"
+    case "$1" in
+        3) echo offline > "$wifi_dev/state" ;;
+        4) echo running > "$wifi_dev/state"; touch "$tmp/recovered" ;;
+        8)
+            # Simulate a slow association. Audio must start before it finishes.
+            for i in $(seq 1 100); do
+                [ ! -f "$tmp/audio" ] || break
+                command sleep 0.02
+            done
+            test -f "$tmp/audio" && touch "$tmp/overlap"
+            ;;
+    esac
+}
+adsp_start() { touch "$tmp/audio"; }
+audio_defaults() { echo defaults >> "$LOG"; }
+wifi_retry
+test "$(paste -sd, "$tmp/waits")" = 1,3,4
+grep -q wifi-hal-ready "$LOG"
+wifi_finish
+test -f "$tmp/overlap"
+test "$(cat "$tmp/requests")" = connect
+test "$(grep -c '^defaults$' "$LOG")" = 1
+grep -q wifi-associate-async "$LOG"
+test "$(cat "$mss/state")" = offline
+if wifi_hal_ready '[31.78] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'; then exit 1; fi
+echo offline > "$wifi_dev/state"
+if wifi_hal_ready; then exit 1; fi
+reset_case
+dmesg() {
+    echo '[10] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'
+    echo 'wcn36xx: firmware WLAN version ok'
+    echo '[20] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'
+}
+if wifi_hal_ready; then exit 1; fi
+dmesg() {
+    echo '[10] qcom_wcnss_ctrl remoteproc0: WCNSS Version 1'
+    echo 'wcn36xx: firmware WLAN version ok'
+    echo 'wcn36xx: ERROR Failed to start chip'
+}
+if wifi_hal_ready; then exit 1; fi
+dmesg() { return 1; }
+sleep() { echo "wait-$1" >> "$LOG"; }
+wifi_finish
+test "$(head -1 "$LOG")" = wait-8
+grep -q audio-request "$LOG"
+if grep -q wifi-associate-async "$LOG"; then exit 1; fi
+echo 'PASS: fresh HAL success overlaps association with audio, stale and missing evidence retain guards'

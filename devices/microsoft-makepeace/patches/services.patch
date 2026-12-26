@@ -1,5 +1,5 @@
 diff --git a/system/cheip-firmware b/system/cheip-firmware
-index 2b8f183..6c1931e 100644
+index 2b8f183..5cad849 100644
 --- a/system/cheip-firmware
 +++ b/system/cheip-firmware
 @@ -7,7 +7,8 @@ grep -qaE 'qcom,msm8(2|9)26' /proc/device-tree/compatible 2>/dev/null || exit 0
@@ -83,7 +83,7 @@ index 2b8f183..6c1931e 100644
  		umount /mnt/wp
  	done
  	echo "candidates found: $(wc -l < "$TMPD"/cheip-fw.txt)"
-@@ -108,6 +120,148 @@ if [ ! -s "$ADSP_STORE" ]; then
+@@ -108,6 +120,180 @@ if [ ! -s "$ADSP_STORE" ]; then
  		echo "MainOS: no audio DSP firmware (mount failed)"
  	fi
  fi
@@ -142,15 +142,26 @@ index 2b8f183..6c1931e 100644
 +	lines=$(dmesg 2>/dev/null) || return 1
 +	printf '%s\n' "$lines" | awk -v threshold="${1:-1}" '
 +		/qcom_wcnss_ctrl .*: WCNSS Version / {
-+			epoch=$0; pending=bad=ready=count=0; next
++			epoch=$0; pending=bad=ready=count=started=0; next
 +		}
-+		/wcn36xx: firmware WLAN version / {ready=1; next}
++		/wcn36xx: firmware WLAN version / {ready=started=1; next}
 +		/wcn36xx: ERROR start rsp(: len | too short)/ {
-+			pending=($0 ~ /start rsp: len 144 status 38,/); bad=0; next
++			pending=($0 ~ /start rsp: len 144 status 38,/); bad=started=0; next
 +		}
-+		/wcn36xx: ERROR Failed to start chip/ {bad=pending; count=pending ? count+1 : 0; pending=0}
-+		END {if (epoch && bad && !ready && count>=threshold) print epoch}
++		/wcn36xx: ERROR Failed to start chip/ {started=0; bad=pending; count=pending ? count+1 : 0; pending=0}
++		END {
++			if (threshold=="ready") {if (epoch && started) print epoch}
++			else if (epoch && bad && !ready && count>=threshold) print epoch
++		}
 +	'
++)
++# A HAL success is useful before association. Require the current WCNSS
++# boot, a live radio and the netdev. Stale or missing logs keep the old waits.
++wifi_hal_ready() (
++	current=$(wifi_epoch ready) || return 1
++	[ -n "$current" ] && [ "$current" != "${1:-}" ] || return 1
++	dev=$(wifi_target) || return 1
++	[ "$(cat "$dev/state")" = running ] && ip link show wlan0 >/dev/null 2>&1
 +)
 +# Preserve the full grace period unless the same WCNSS boot has
 +# repeatedly failed its first HAL START. Never force a reset here.
@@ -172,6 +183,9 @@ index 2b8f183..6c1931e 100644
 +		if [ "$try" = 1 ] && fast=$(wifi_epoch 2) && [ -n "$fast" ]; then
 +			# Confirm once more after allowing the failed request to unwind.
 +			sleep 1
++		elif [ "$try" -gt 1 ] && wifi_hal_ready "$last"; then
++			boot_stamp wifi-hal-ready
++			return 0
 +		elif [ "$try" -gt 1 ] && wifi_connected; then
 +			boot_stamp wifi-connected
 +			return 0
@@ -223,16 +237,34 @@ index 2b8f183..6c1931e 100644
 +		fi
 +	fi
 +	if wifi_connected; then
++		boot_stamp wifi-connected
 +		part wifi "works (connected)"
 +	else
 +		part wifi "wlan0 present, connection not confirmed"
 +	fi
 +}
++# Run the bounded network request alongside audio only after HAL START.
++# Neither this worker nor its return status can trigger a radio restart.
++wifi_finish() {
++	assoc_pid=
++	if wifi_hal_ready; then
++		boot_stamp wifi-associate-async
++		wifi_associate &
++		assoc_pid=$!
++	else
++		wifi_associate
++	fi
++	boot_stamp audio-request
++	adsp_start
++	boot_stamp audio-checked
++	audio_defaults
++	[ -z "$assoc_pid" ] || wait "$assoc_pid" || :
++}
 +# End RM-1096 Wi-Fi helpers
  # A DSP the kernel started anyway (old firmware name still cached): stop it
  # before the Wi-Fi core starts
  for r in /sys/class/remoteproc/remoteproc*; do
-@@ -141,17 +295,22 @@ for r in /sys/class/remoteproc/remoteproc*; do
+@@ -141,17 +327,22 @@ for r in /sys/class/remoteproc/remoteproc*; do
  	off wifi && break
  	[ -e "$r/name" ] || continue
  	echo "remoteproc $(cat "$r/name"): $(cat "$r/state")"
@@ -258,7 +290,7 @@ index 2b8f183..6c1931e 100644
  adsp_start() {
  	off sound && return
  	[ -s "$ADSP_STORE" ] || { echo "audio DSP: no firmware" >> "$LOG"; part sound "not started: no audio firmware found in Windows"; return; }
-@@ -183,24 +342,28 @@ adsp_start() {
+@@ -183,24 +374,28 @@ adsp_start() {
  	cp "$ADSP_STORE" "$FW/adsp.mbn"
  	timeout 25 sh -c "echo start > $r/state" 2>> "$LOG"
  	rm -f "$FW/adsp.mbn"
@@ -298,7 +330,7 @@ index 2b8f183..6c1931e 100644
  	fi
  }
  # Once the DSP runs, the WCD9306 codec shows up on the SLIMbus and the
-@@ -223,56 +386,192 @@ audio_defaults() {
+@@ -223,56 +418,192 @@ audio_defaults() {
  }
  elf_u32() { od -A n -t u4 -j "$2" -N 4 "$1" | tr -d ' '; }
  elf_u16() { od -A n -t u2 -j "$2" -N 2 "$1" | tr -d ' '; }
@@ -532,7 +564,7 @@ index 2b8f183..6c1931e 100644
  for r in /sys/class/remoteproc/remoteproc*; do
  	[ -e "$r/name" ] && echo "after start: $(cat "$r/name"): $(cat "$r/state")"
  done
-@@ -285,10 +584,10 @@ else
+@@ -285,10 +616,10 @@ else
  ( for i in $(seq 1 36); do ip link show wlan0 >/dev/null 2>&1 && break; sleep 5; done
  if ! ip link show wlan0 >/dev/null 2>&1; then
  	mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug 2>/dev/null
@@ -547,7 +579,7 @@ index 2b8f183..6c1931e 100644
  	part wifi "failed: no wlan0 after 3 minutes (see wcn36xx above)"
  	# Sound does not depend on Wi-Fi: start it anyway, only the order
  	# (Wi-Fi core first) matters on the 735
-@@ -296,35 +595,28 @@ if ! ip link show wlan0 >/dev/null 2>&1; then
+@@ -296,36 +627,24 @@ if ! ip link show wlan0 >/dev/null 2>&1; then
  	audio_defaults
  else
  	echo "wlan0 is up" >> "$LOG"
@@ -586,7 +618,7 @@ index 2b8f183..6c1931e 100644
 +		audio_defaults
 +		exit 0
 +	elif [ "$rc" = 0 ] && ip link show wlan0 >/dev/null 2>&1; then
-+		wifi_associate
++		wifi_finish
 +	else
 +		boot_stamp wifi-recovery-failed
 +		part wifi "recovery failed or device unavailable"
@@ -595,13 +627,12 @@ index 2b8f183..6c1931e 100644
 +		exit 0
  	fi
 -	nmcli -t -f DEVICE,STATE device 2>/dev/null | grep -q '^wlan0:connected' && part wifi "works (connected)" || part wifi "works (wlan0 up, not connected)"
- 	# Audio DSP, last and only when safe
-+	boot_stamp audio-request
- 	adsp_start
-+	boot_stamp audio-checked
- 	audio_defaults
+-	# Audio DSP, last and only when safe
+-	adsp_start
+-	audio_defaults
  fi ) &
  fi
+ dmesg | grep -iE "wcnss|pronto|wcn36xx|remoteproc|scm" | tail -n 15
 diff --git a/system/cheip-helper b/system/cheip-helper
 index b91a6cd..abcf7a3 100755
 --- a/system/cheip-helper
