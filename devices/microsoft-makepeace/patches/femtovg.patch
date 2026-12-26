@@ -1,0 +1,15 @@
+diff --git a/src/clip/fill.rs b/src/clip/fill.rs
+--- a/src/clip/fill.rs
++++ b/src/clip/fill.rs
+@@ -261,7 +261,10 @@
+             self.pixels.clear();
+         } else {
+             if new[0] != old[0] {
+-                let mut pixels = vec![0; new[0] * self.pixels.len() / old[0]];
++                // The backing store contains full rows. Compute the row count
++                // first: width * old byte count can overflow usize on ARMv7.
++                let rows = self.pixels.len() / old[0];
++                let mut pixels = vec![0; rows * new[0]];
+                 for (row, line) in self.pixels.chunks_exact(old[0]).enumerate() {
+                     pixels[row * new[0]..][..old[0]].copy_from_slice(line);
+                 }

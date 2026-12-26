@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Build in an exported tree with the same device renderer as the tested port.
 set -euo pipefail
+device=$(realpath "$(dirname "$0")/..")
 src=$(realpath "${1:?prepared source}")
 SYSROOT=$(realpath "${2:?armv7 sysroot}")
 out=$(realpath -m "${3:?output binary}")
 export CHEIP_ARCH=armv7
 cd "$src/shell"
 [[ $(cat ../RELEASE) == 0.6.46 && -f src/pinyin.rs && ! -e ../.git ]]
+python3 "$device/build/prepare-femtovg.py"
 . ../scripts/cross-env.sh
 python3 - <<'PY'
 from pathlib import Path
