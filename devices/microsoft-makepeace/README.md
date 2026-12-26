@@ -15,7 +15,7 @@ the release kernel, initramfs, modules and userspace.
 ## Which kernel to test
 
 - **Shared kernel** — Follow [Install](#install) for a confirmed BMA250E phone. Use the boot files from the release on the card. This is the same procedure as the device PR.
-- **RM-1096 only** — The [optional board kernel](kernel/README.md) includes 16 patches and requires a fresh 0.6.46 card, matching modules, initramfs and extended DTB. Both manual paths keep the upstream desktop and services.
+- **RM-1096 only** — The [optional board kernel](kernel/README.md) includes 20 patches and requires a fresh 0.6.46 card, matching modules, initramfs and extended DTB. Both manual paths keep the upstream desktop and services.
 - **Full development image** — The instructions below cover the RM-1096 image with the board kernel, modified desktop, services and apps. It also uses 0.6.46. Test each path on a separate card.
 
 ## Full development image
@@ -55,7 +55,14 @@ BMA250E and rotated the screen. Wi-Fi sometimes needed a retry and Bluetooth
 audio could crackle. This procedure still needs a fresh-card phone test with the shared release.
 Recheck rotation, Wi-Fi, Bluetooth, speaker output and backlight power on lock and wake.
 
-Camera, torch, calls, SMS, mobile data and satellite positioning are
+The [camera test configuration](docs/TESTING.md#camera-modules--双摄模组)
+uses 2080×1560 binned rear RAW10 and 2592×1944 active front pixels on one RM-1096.
+Both sensors delivered RGBA buffers and JPEGs in memory with CPU processing.
+The app opened both cameras and saved photos. Rear focus is manual only.
+Recheck exposure, switching and preview cadence on a fresh card. The normal
+image keeps CAMSS disabled.
+
+On the normal image, camera, torch, calls, SMS, mobile data and satellite positioning are
 unavailable. NFC tag reading, deep sleep and persistence across system
 updates are unverified.
 

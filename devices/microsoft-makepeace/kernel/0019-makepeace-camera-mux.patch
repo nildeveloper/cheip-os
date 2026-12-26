@@ -1,0 +1,230 @@
+Subject: [PATCH] i2c: muxes: arbitrate the RM-1096 camera pair
+
+Both sensors answer at 0x10 on CCI0. Select the logical adapter by
+power ownership and put CCI into runtime suspend across power cycles.
+Only a sensor holding the corresponding supply may transfer.
+
+diff --git a/drivers/i2c/muxes/Makefile b/drivers/i2c/muxes/Makefile
+--- a/drivers/i2c/muxes/Makefile
++++ b/drivers/i2c/muxes/Makefile
+@@ -17,3 +17,4 @@
+ obj-$(CONFIG_I2C_MUX_REG)	+= i2c-mux-reg.o
+ 
+ ccflags-$(CONFIG_I2C_DEBUG_BUS) := -DDEBUG
++obj-$(CONFIG_I2C_MUX_MAKEPEACE)	+= makepeace-camera.o
+diff --git a/drivers/i2c/muxes/Kconfig b/drivers/i2c/muxes/Kconfig
+--- a/drivers/i2c/muxes/Kconfig
++++ b/drivers/i2c/muxes/Kconfig
+@@ -135,4 +135,11 @@
+ 	  This driver can also be built as a module.  If so, the module
+ 	  will be called i2c-mux-mule.
+ 
++config I2C_MUX_MAKEPEACE
++	tristate "Lumia 640 XL camera mux"
++	depends on OF && REGULATOR && PM
++	help
++	  Arbitrate power and transfers for the two cameras sharing a
++	  CCI address on the Microsoft Lumia 640 XL RM-1096.
++
+ endmenu
+diff --git a/drivers/i2c/muxes/makepeace-camera.c b/drivers/i2c/muxes/makepeace-camera.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/i2c/muxes/makepeace-camera.c
+@@ -0,0 +1,196 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* RM-1096 has two cameras at the same address on CCI0. */
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/i2c-mux.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <linux/regulator/driver.h>
++#include <linux/regulator/of_regulator.h>
++
++struct mp_mux {
++	struct regulator *rails[4];
++	struct i2c_mux_core *mux;
++	struct mutex lock;
++	wait_queue_head_t idle;
++	int active;
++};
++
++static int mp_select(struct i2c_mux_core *mux, u32 chan)
++{
++	struct mp_mux *mp = i2c_mux_priv(mux);
++
++	return READ_ONCE(mp->active) == chan ? 0 : -ENXIO;
++}
++
++static int mp_enabled(struct regulator_dev *rdev)
++{
++	struct mp_mux *mp = rdev_get_drvdata(rdev);
++
++	return READ_ONCE(mp->active) == rdev_get_id(rdev);
++}
++
++static void mp_release(struct mp_mux *mp, int count)
++{
++	while (count) {
++		if (count == 1)
++			usleep_range(1500, 2000);
++		if (regulator_disable(mp->rails[--count]))
++			dev_err(mp->mux->dev, "failed to release rail %d\n", count);
++	}
++	msleep(12);
++}
++
++static int mp_enable(struct regulator_dev *rdev)
++{
++	struct mp_mux *mp = rdev_get_drvdata(rdev);
++	struct device *cci = mp->mux->parent->dev.parent;
++	int ret, n = 0;
++
++	/* CCS may still hold its runtime PM reference after probe. */
++	if (!wait_event_timeout(mp->idle, READ_ONCE(mp->active) == -1,
++				msecs_to_jiffies(1600)))
++		return -EBUSY;
++	guard(mutex)(&mp->lock);
++	if (mp->active != -1)
++		return -EBUSY;
++	if (regulator_get_voltage(mp->rails[0]) != 2800000 ||
++	    regulator_get_voltage(mp->rails[1]) != 1800000 ||
++	    regulator_get_voltage(mp->rails[2]) != 1800000)
++		return -ERANGE;
++	while (n < ARRAY_SIZE(mp->rails)) {
++		ret = regulator_enable(mp->rails[n]);
++		if (ret)
++			goto unwind;
++		if (++n == 1)
++			usleep_range(1500, 2000);
++	}
++	usleep_range(1500, 2000);
++	ret = pm_runtime_resume_and_get(cci);
++	if (ret < 0)
++		goto unwind;
++	WRITE_ONCE(mp->active, rdev_get_id(rdev));
++	return 0;
++
++unwind:
++	mp_release(mp, n);
++	return ret;
++}
++
++static int mp_disable(struct regulator_dev *rdev)
++{
++	struct mp_mux *mp = rdev_get_drvdata(rdev);
++
++	guard(mutex)(&mp->lock);
++	if (!mp_enabled(rdev))
++		return -EINVAL;
++	i2c_lock_bus(mp->mux->parent, I2C_LOCK_ROOT_ADAPTER);
++	WRITE_ONCE(mp->active, -1);
++	i2c_unlock_bus(mp->mux->parent, I2C_LOCK_ROOT_ADAPTER);
++	/* Reinitialise CCI before the next power cycle even on a quick reopen. */
++	pm_runtime_put_sync_suspend(mp->mux->parent->dev.parent);
++	usleep_range(5000, 6000);
++	mp_release(mp, ARRAY_SIZE(mp->rails));
++	wake_up_all(&mp->idle);
++	return 0;
++}
++
++static const struct regulator_ops mp_ops = {
++	.enable = mp_enable,
++	.disable = mp_disable,
++	.is_enabled = mp_enabled,
++};
++
++static const struct regulator_desc mp_desc[] = {
++	{ .name = "rear-power", .id = 0, .ops = &mp_ops,
++	  .type = REGULATOR_VOLTAGE, .owner = THIS_MODULE },
++	{ .name = "front-power", .id = 1, .ops = &mp_ops,
++	  .type = REGULATOR_VOLTAGE, .owner = THIS_MODULE },
++};
++
++static void mp_put(void *p)
++{
++	i2c_put_adapter(p);
++}
++
++static void mp_del(void *p)
++{
++	i2c_mux_del_adapters(p);
++}
++
++static int mp_probe(struct platform_device *pdev)
++{
++	static const char * const rails[] = { "vana", "s4", "vio", "vdd" };
++	struct device *dev = &pdev->dev;
++	struct regulator_config cfg = { .dev = dev };
++	struct i2c_adapter *parent;
++	struct i2c_mux_core *mux;
++	struct device_node *np;
++	struct regulator_dev *rd;
++	struct mp_mux *mp;
++	int i, ret;
++
++	if (!of_machine_is_compatible("microsoft,makepeace"))
++		return -ENODEV;
++	np = of_parse_phandle(dev->of_node, "i2c-parent", 0);
++	if (!np)
++		return -EINVAL;
++	parent = of_get_i2c_adapter_by_node(np);
++	of_node_put(np);
++	if (!parent)
++		return -EPROBE_DEFER;
++	ret = devm_add_action_or_reset(dev, mp_put, parent);
++	if (ret)
++		return ret;
++	if (strcmp(parent->name, "Qualcomm-CCI"))
++		return -ENODEV;
++	mux = i2c_mux_alloc(parent, dev, 2, sizeof(*mp), 0, mp_select, NULL);
++	if (!mux)
++		return -ENOMEM;
++	mp = i2c_mux_priv(mux);
++	mp->mux = mux;
++	mutex_init(&mp->lock);
++	init_waitqueue_head(&mp->idle);
++	mp->active = -1;
++	for (i = 0; i < ARRAY_SIZE(rails); i++) {
++		mp->rails[i] = devm_regulator_get_optional(dev, rails[i]);
++		if (IS_ERR(mp->rails[i]))
++			return PTR_ERR(mp->rails[i]);
++	}
++	cfg.driver_data = mp;
++	for (i = 0; i < ARRAY_SIZE(mp_desc); i++) {
++		cfg.of_node = of_get_child_by_name(dev->of_node, mp_desc[i].name);
++		if (!cfg.of_node)
++			return -EINVAL;
++		cfg.init_data = of_get_regulator_init_data(dev, cfg.of_node, &mp_desc[i]);
++		rd = devm_regulator_register(dev, &mp_desc[i], &cfg);
++		of_node_put(cfg.of_node);
++		if (IS_ERR(rd))
++			return PTR_ERR(rd);
++	}
++	ret = devm_add_action_or_reset(dev, mp_del, mux);
++	if (ret)
++		return ret;
++	for (i = 0; i < ARRAY_SIZE(mp_desc); i++) {
++		ret = i2c_mux_add_adapter(mux, 0, i);
++		if (ret)
++			return ret;
++	}
++	return 0;
++}
++
++static const struct of_device_id mp_ids[] = {
++	{ .compatible = "microsoft,makepeace-camera-mux" }, {}
++};
++MODULE_DEVICE_TABLE(of, mp_ids);
++
++static struct platform_driver mp_driver = {
++	.driver = { .name = "makepeace-camera", .of_match_table = mp_ids },
++	.probe = mp_probe,
++};
++module_platform_driver(mp_driver);
++MODULE_DESCRIPTION("Lumia 640 XL shared CCI camera power and bus selection");
++MODULE_LICENSE("GPL");

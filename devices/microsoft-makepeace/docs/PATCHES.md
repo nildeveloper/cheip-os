@@ -2,7 +2,7 @@
 
 [简体中文](PATCHES.zh-CN.md) · [Build guide](BUILD.md) · [Acceptance tests](TESTING.md) · [Device overview](../README.md)
 
-For the Lumia 640 XL LTE Dual SIM RM-1096 on Cheip OS 0.6.46. **A full RM-1096 build automatically applies 16 device kernel patches and 4 userspace patches.** It also uses 13 shared upstream kernel patches. Numbers below refer only to the device kernel series.
+For the Lumia 640 XL LTE Dual SIM RM-1096 on Cheip OS 0.6.46. **A full RM-1096 build automatically applies 20 device kernel patches and 4 userspace patches.** It also uses 13 shared upstream kernel patches. Numbers below refer only to the device kernel series.
 
 ## Start with the symptom
 
@@ -19,7 +19,7 @@ Earlier phone observations describe previous test cards. Host checks exercise so
 
 ## Which image includes these patches?
 
-The [shared release workflow](../../../.github/workflows/release.yml) produces the base image `dist-qcom-msm8226.img.xz`. Selecting the Makepeace device tree alone does not apply these 20 patches. The device PR keeps the stock kernel. On `dev/microsoft-makepeace`, the [optional board kernel](../kernel/README.md) adds 16 patches and the [full local build](BUILD.md) also applies four userspace patches. The development branch also runs the same device scripts through a [manual workflow](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml).
+The [shared release workflow](../../../.github/workflows/release.yml) produces the base image `dist-qcom-msm8226.img.xz`. Selecting the Makepeace device tree alone does not apply these 24 patches. The device PR keeps the stock kernel. On `dev/microsoft-makepeace`, the [optional board kernel](../kernel/README.md) adds 20 patches and the [full local build](BUILD.md) also applies four userspace patches. The development branch also runs the same device scripts through a [manual workflow](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml).
 
 Before writing the card, open `build-info.json` in the `makepeace-rm1096-sd-<run number>` artifact. Check that `model` is `RM-1096`, `source` matches the expected commit, `kernel` is `6.16.12-makepeace` and `modem` is `off`. Verify the image checksum using the [installation instructions](../README.md).
 
@@ -27,7 +27,7 @@ Before writing the card, open `build-info.json` in the `makepeace-rm1096-sd-<run
 
 | Order | Entry point | What it does |
 | --- | --- | --- |
-| 1. Kernel | [build.sh](../build.sh) | Export [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8). Apply the [shared series](../../../kernel/) first, then [0001 through 0016](../kernel/) in filename order. Merge [config-additions](../kernel/config-additions) and build the kernel and matching modules. |
+| 1. Kernel | [build.sh](../build.sh) | Export [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8). Apply the [shared series](../../../kernel/) first, then [0001 through 0020](../kernel/) in filename order. Merge [config-additions](../kernel/config-additions) and build the kernel and matching modules. |
 | 2. Userspace | [prepare.sh](../build/prepare.sh) | Apply [shell.patch](../patches/shell.patch), [services.patch](../patches/services.patch) and [browser.patch](../patches/browser.patch) to a clean upstream export. The [Chinese staging script](../pkg/zh-CN/prepare.sh) applies [zh.patch](../patches/zh.patch) last, generates the dictionary and installs the translation and font. |
 | 3. Desktop and services | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | Cross-compile the ARMv7 desktop. Stage services, private camera libraries, memory priorities and modules. A kernel-only update omits these userspace changes. |
 | 4. Device tree and image | [board.py](../kernel/board.py) · [assemble.py](../build/assemble.py) | Apply [makepeace.dtsi](../kernel/makepeace.dtsi) to the pinned stock Makepeace DTB. Check every property, replace both copies and select the one under `/xl/` in extlinux. Rebuild initramfs, read back injected files and check both filesystems. |
@@ -74,17 +74,28 @@ The [board overlay](../kernel/makepeace.dtsi) replaces the previous 0x1e node wi
 
 ## Camera and torch
 
-**Capture remains disabled.** The kernel can include CAMSS and CCS modules while `camss@fda0ac00` remains disabled in the board tree. Defer stream tests until sensor identity, clocks and power sequencing are established.
+The normal image keeps CAMSS disabled. The [camera test DTB](TESTING.md#camera-modules--双摄模组) produced rear and front RAW10 frames. [stage.sh](../build/stage.sh) installs [libcamera.yaml](../pkg/runtime/libcamera.yaml) as `/etc/libcamera/configuration.yaml` for CPU debayering and the private IPA paths. On the Lumia desktop, libcamera ignores environment overrides in secure execution mode. Without the file, both lenses failed with `Camera stopped` even though SSH tests succeeded. [camera-preview.sh](../tests/camera-preview.sh) received six RGBA buffers. The app now opens and saves photos. Check front alignment with `front bars` and verify orientation in the viewfinder.
 
 | Patch | Purpose | Verification target |
 | --- | --- | --- |
 | [0002 · DMA](../kernel/0002-camss-dma.patch) | Use contiguous DMA buffers because the VFE takes one base address per image plane. | Check `vb2_dma_contig` and eventually the mapping for each plane. |
 | [0003 · VFE](../kernel/0003-camss-vfe41.patch) | Program RDI write bounds from stride and height and clear them on release. | Later check buffer integrity across resolution changes. |
 | [0004 · ARM32](../kernel/0004-camss-arm32.patch) | Allow the ARM32 CAMSS build with contiguous DMA from 0002. | Check `CONFIG_VIDEO_QCOM_CAMSS=m` and the matching module. |
-| [0005 · Platform resources](../kernel/0005-camss-msm8226.patch) | Add MSM8226 resources and version checks, partly modeled on MSM8916. Register compatibility remains unverified. | Check the module alias and validate the resource tables against board evidence. |
+| [0005 · Platform resources](../kernel/0005-camss-msm8226.patch) | Add MSM8226 resources and version checks, partly modeled on MSM8916. Register compatibility remains unverified. | CSID0 and CSID1 test patterns reached memory through ISPIF and VFE. External MIPI input is a separate test. |
 | [0011 · CCS sizes](../kernel/0011-ccs-sizes.patch) | Enumerate the current pixel-array format only and reject invalid indices. | Later compare the advertised size with `G_FMT`. |
-| [0014 · Capture path](../kernel/0014-camss-stream.patch) | Handle two CSIDs sharing one VFE, unwind failed power transitions and tolerate an unimplemented optional operation. | Later check both paths for clean startup, shutdown and resource release after failure. |
+| [0014 · Capture path](../kernel/0014-camss-stream.patch) | Handle two CSIDs sharing one VFE, unwind failed power transitions and tolerate an unimplemented optional operation. | Sequential restarts passed on both paths. Error recovery and simultaneous capture remain untested. |
 | [0015 · CCS state](../kernel/0015-ccs-core.patch) | Initialize pixel-array and binner state, retain sink formats and allow a native array wider than the output. | Later validate format negotiation through the array, binner and scaler. |
+| [0017 · Camera clock](../kernel/0017-msm8226-camera-mclk.patch) | Add the XO/2 divider. | Both clocks reported 9.6 MHz and returned to zero users. |
+| [0018 · Rear camera](../kernel/0018-imx214-xclk.patch) | Keep four lanes at 9.6 MHz MCLK and bin 2×2 in the sensor. | 2080×1560 input, aligned bars and 2072×1560 in-memory JPEG passed. 11AD17 focus defaults to 352 on the tested 0x6405 controller. |
+| [0019 · Camera mux](../kernel/0019-makepeace-camera-mux.patch) | Separate the two clients at 0x10 with exclusive power and suspend CCI on release. | Both drivers bound automatically after reboot. Repeat switching and recovery tests. |
+| [0020 · Front output](../kernel/0020-camera-ccs-output.patch) | Keep native crop bounds, use the active 2592×1944 area and require an output divider of at least two on 0A2140. | Report eight dummy pixels for a 3256-byte stride. RAW10 bars and converted preview passed without an OEM binary. Set the initial exposure, cap analogue gain at 2× and cycle four RDI periods. See [cadence](TESTING.md#preview-cadence--预览间隔). |
+
+**RM-1096 power and identification evidence**
+
+- The 029D1F DSDT (firmware `02177.00000.15313.35003`) matches 023BEA, 02A020 and 01E551 byte for byte. Rear `CAMS` and front `CAMF` D0 both request L19 at 2.80 V, then S4, L6 and LVS1 at 1.80 V, then CSI and PHY timers at 200 MHz and MCLK at 9.6 MHz. The rear configures GPIO26 then 36, the front GPIO27 then 35. CAMF also lists CAMS as a dependency and requests both CSI0 and CSI1 in D0. D3 releases the control signal before clocks and rails. These values are firmware requests.
+- Both stock `qccam*sensor*SMIApp8626.sys` query tables pair 8-bit address `0x20` with register `0x0003` and `0x42` with `0x300a`, using two-byte register addresses. The Linux candidates are `0x10` and `0x21` for either position. Isolated reads on this unit confirmed both modules at 0x10 on CCI0. The rear reported AD17 / 0214 and the front 2140 / 03BB.
+- [CCS](https://github.com/msm8226-mainline/linux/blob/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8/drivers/media/i2c/ccs/ccs-core.c) uses bulk regulator enable and already requires `link-frequencies` during endpoint parsing. 0019 sequences the shared rails. The test DTB requests 2.8 V for L19. Keep the 200 MHz timer rate out of sensor link frequencies.
+- [CAMSS](https://github.com/msm8226-mainline/linux/blob/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8/drivers/media/platform/qcom/camss/camss.c) requires a remote parent for each available endpoint. Both unlinked endpoints were disabled in the isolated CSID pattern test. Enable a port only with reciprocal sensor links. The normal build still rejects active CAMSS.
 
 **Torch support currently stops at diagnostics.** The following attributes depend on matching hardware and drivers. Do not infer safe current limits from the values or force boost on.
 

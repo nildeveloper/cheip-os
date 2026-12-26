@@ -55,6 +55,10 @@ checks do not establish that hardware works. 未验证的硬件能力不计入�
 | [0014](0014-camss-stream.patch) | Balance stream and power references. | 两路 CSID 共享 VFE，异常回退待实测。 |
 | [0015](0015-ccs-core.patch) | Initialise CCS pixel array and binner formats. | 初始化像素阵列和合并器状态，尚未验证出帧。 |
 | [0016](0016-wled-pm8226.patch) | Expose power control for an already lit panel. | 背光开关和亮度调节分开验收，公共桌面能否控制开关待测。 |
+| [0017](0017-msm8226-camera-mclk.patch) | Restore the stock 9.6 MHz MCLK option on MSM8226. | 两路相机可选 XO 二分频，已在两路读回 9.6 MHz。 |
+| [0018](0018-imx214-xclk.patch) | Use 9.6 MHz and 2×2 binning on IMX214. | 后摄调整 PLL，读取 4160×3120 区域并合并输出 2080×1560。 控制器匹配后设置焦点，断电前归位。 |
+| [0019](0019-makepeace-camera-mux.patch) | Isolate the two sensors sharing CCI0 address 0x10. | 通过互斥供电隔离同地址模组。 |
+| [0020](0020-camera-ccs-output.patch) | Use CCS output timing and propagate crops. | 根据 CCS 输出端确定链路时钟，同步裁切尺寸。 修正首次曝光和模拟增益步长。 |
 
 ## Install
 
@@ -119,7 +123,7 @@ Record the commit, kernel version and card used for each test. On the phone
 check `uname -r` for `6.16.12-makepeace`, `/sys/devices/system/cpu/online`
 for `0-3`, and `/proc/cmdline` for `cheip.off=modem`. Look for
 `/sys/class/backlight/pm8226-wled-power` and the BMA IIO device.
-Keep CAMSS and modem startup disabled. Do not force flash power.
+Use the [camera test DTB](../docs/TESTING.md#camera-modules--双摄模组) only for isolated camera tests. Keep the modem disabled. Do not force flash power.
 
 分别记录公共内核卡和设备内核卡的提交、内核版本和启动时间。检查四核、触控、
 USB 网络、Wi-Fi、旋转、熄屏与唤醒、录音和播放。单独记录蓝牙杂音与 NFC 读卡。

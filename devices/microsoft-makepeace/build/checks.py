@@ -28,6 +28,7 @@ def check_source(src):
     for path in here.glob("*.py"):
         compile(path.read_bytes(), str(path), "exec")
     for rel, marker in [
+        ("shell/src/camera.rs", "CHEIP_CAMERA_TURN"),
         ("shell/src/ctl_rotate.rs", "in_accel_mount_matrix"),
         ("shell/src/player.rs", "rm1096-buffer-check"),
         ("shell/src/pinyin.rs", "pinyin.txt"),
@@ -61,11 +62,28 @@ def check_dtb(raw):
         ("/soc/remoteproc@fb204000/smd-edge/wcnss/wifi", "interrupts",
          bytes.fromhex("00000000 00000091 00000001 00000000 00000092 00000001")),
         ("/soc/camss@fda0ac00", "status", b"okay\0"),
+        ("/soc/camss@fda0ac00/ports/port@0/endpoint", "status", b"okay\0"),
+        ("/soc/camss@fda0ac00/ports/port@1/endpoint", "status", b"okay\0"),
     ]:
         dt = libfdt.Fdt(final)
         dt.resize(len(final) + 256)
         dt.setprop(dt.path_offset(node), key, value)
         must_reject(board.verify_board, dt.as_bytearray())
+    camera = board.compile_board(raw, camera=True)
+    must_reject(board.verify_board, camera)
+
+    def check_camera(data):
+        board.verify_board(data, camera=True)
+
+    must_reject(check_camera, final)
+    for node, key, value in [
+        ("/soc/camss@fda0ac00/ports/port@1/endpoint", "remote-endpoint", 0),
+        ("/camera-mux/i2c-mux/i2c@0/camera@10", "clock-frequency", 19200000),
+        ("/remoteproc/smd-edge/rpm-requests/regulators/l19", "regulator-max-microvolt", 2850000),
+    ]:
+        dt = libfdt.Fdt(camera)
+        dt.setprop_u32(dt.path_offset(node), key, value)
+        must_reject(check_camera, dt.as_bytearray())
     print("PASS Makepeace identity, CPU parking addresses, MSS supply, WLAN IRQs and camera guard")
 
 

@@ -31,6 +31,56 @@ if [ -d "$root/class/nfc/nfc0" ]; then echo nfc=registered; else echo nfc=unobse
 for p in "$root"/bus/iio/devices/iio:device*/name; do
     if [ -f "$p" ] && grep -qi bma "$p"; then echo bma=registered; break; fi
 done
+# Only count registered CCI clients. Never open an adapter or wake a sensor.
+camss=$tree/camss@fda0ac00
+if [ -r "$camss/status" ]; then
+    echo "camss=$(tr -d '\000' < "$camss/status")"
+else echo camss=unknown; fi
+adapters=0 clients=0 bound=0
+for bus in "$root"/bus/i2c/devices/i2c-*; do
+    [ "$(read_first "$bus/name")" = Qualcomm-CCI ] || continue
+    adapters=$((adapters + 1))
+    for client in "$root"/bus/i2c/devices/"${bus##*-}"-????; do
+        [ -d "$client" ] || continue
+        clients=$((clients + 1))
+        if [ -L "$client/driver" ]; then bound=$((bound + 1)); fi
+    done
+done
+echo "cci-adapters=$adapters clients=$clients bound=$bound"
+# Mux adapter numbers can vary at boot. Match the firmware node instead.
+for client in "$root"/bus/i2c/devices/*-0010; do
+    [ -L "$client/of_node" ] || continue
+    case "$(readlink -f "$client/of_node")" in
+        */camera-mux/i2c-mux/i2c@0/camera@10) side=rear ;;
+        */camera-mux/i2c-mux/i2c@1/camera@10) side=front ;;
+        *) continue ;;
+    esac
+    driver=unbound
+    if [ -L "$client/driver" ]; then driver=$(basename "$(readlink "$client/driver")"); fi
+    echo "camera=$side driver=$driver runtime=$(read_first "$client/power/runtime_status")"
+done
+# A registered capture path can serve a test pattern without any sensor.
+csids=0 captures=0
+for name in "$root"/class/video4linux/*/name; do
+    [ -r "$name" ] || continue
+    case "$(read_first "$name")" in
+        msm_csid[01]) csids=$((csids + 1)) ;;
+        msm_vfe0_video[0-2]) captures=$((captures + 1)) ;;
+    esac
+done
+echo "camss-csid=$csids capture-nodes=$captures"
+# RPM and SPMI can expose separate views of the same physical rail.
+for reg in "$root"/class/regulator/regulator.*; do
+    [ -r "$reg/name" ] || continue
+    rail=$(read_first "$reg/name")
+    case "$rail" in l19|lvs1|cam-rear|cam-front) ;; *) continue ;; esac
+    case "$(readlink -f "$reg/device" 2>/dev/null)" in
+        */rpm-requests:*|*:rpm-requests:*) provider=rpm ;;
+        */spmi-*) provider=spmi ;;
+        *) provider=unknown ;;
+    esac
+    echo "camera-rail=$rail provider=$provider state=$(read_first "$reg/state") configured-uV=$(read_first "$reg/microvolts") users=$(read_first "$reg/num_users")"
+done
 if [ -r /var/log/cheip-firmware.txt ]; then
     grep -E '^rm1096-boot=[a-z-]+ at=[0-9.]+$' /var/log/cheip-firmware.txt || :
 fi

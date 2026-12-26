@@ -1,0 +1,20 @@
+Subject: [PATCH] clk: qcom: mmcc-msm8974: allow 9.6 MHz camera MCLK on MSM8226
+
+The RM-1096 CAMS and CAMF D0 sequences both request 9600000 Hz.
+The MSM8226 override drops the XO / 2 entry from the common table.
+With clk_rcg2_ops the first available rate is then 19200000 Hz, which
+fails the exact clock check in ccs_probe() when 9600000 Hz is requested.
+
+Restore the existing XO divider for the two MSM8226 camera clocks.
+This does not request a clock, change the boot rate or enable a sensor.
+
+RM-1096 host check (Linux 6.16.12-makepeace): Cross-compiled MMCC,
+CAMSS and CCS. Confirmed the 9.6 MHz XO divider in the ARM object.
+
+diff --git a/drivers/clk/qcom/mmcc-msm8974.c b/drivers/clk/qcom/mmcc-msm8974.c
+--- a/drivers/clk/qcom/mmcc-msm8974.c
++++ b/drivers/clk/qcom/mmcc-msm8974.c
+@@ -658,2 +658,3 @@
+ static const struct freq_tbl ftbl_camss_mclk0_3_clk_msm8226[] = {
++	F(9600000, P_XO, 2, 0, 0),
+ 	F(19200000, P_XO, 1, 0, 0),

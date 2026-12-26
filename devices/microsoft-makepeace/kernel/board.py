@@ -36,17 +36,20 @@ def fingerprint(raw):
     return h.hexdigest()
 
 
-def compile_board(raw):
+def compile_board(raw, *, camera=False):
     if hashlib.sha256(raw).hexdigest() != "b590ea235116024cba1bff3cddc48affafde16b6eeb16de0ad4ed24e0d960675":
         raise ValueError("expected the 0.6.46 Makepeace DTB")
     dts = subprocess.check_output(["dtc", "-q", "-I", "dtb", "-O", "dts"], input=raw)
+    dts += b"\n" + (device / "kernel/makepeace.dtsi").read_bytes()
+    if camera:
+        dts += b"\n" + (device / "kernel/camera.dtsi").read_bytes()
     result = subprocess.check_output(["dtc", "-q", "-I", "dts", "-O", "dtb"],
-                                     input=dts + b"\n" + (device / "kernel/makepeace.dtsi").read_bytes())
-    verify_board(result)
+                                     input=dts)
+    verify_board(result, camera=camera)
     return result
 
 
-def verify_board(result):
+def verify_board(result, *, camera=False):
     board = dict(nodes(libfdt.Fdt(result)))
     mss = board["/soc/remoteproc@fc880000"]
     wifi = board["/soc/remoteproc@fb204000/smd-edge/wcnss/wifi"]
@@ -54,13 +57,30 @@ def verify_board(result):
         raise ValueError("wrong MSM8926 MSS binding")
     if wifi["interrupts"] != bytes.fromhex("00000000 00000091 00000004 00000000 00000092 00000004"):
         raise ValueError("expected WLAN SPI 145 and 146 level high")
-    if board["/soc/camss@fda0ac00"]["status"] != b"disabled\0":
-        raise ValueError("CAMSS must stay disabled until sensor bring-up")
-    if fingerprint(result) != "8f996ec6bb071ac6592ef17bf9c5fb14d7595782a685a79ca66efff28a342abc":
+    camss = "/soc/camss@fda0ac00"
+    status = b"okay\0" if camera else b"disabled\0"
+    if board[camss]["status"] != status:
+        raise ValueError("unexpected CAMSS status")
+    for port in (0, 1):
+        endpoint = board[f"{camss}/ports/port@{port}/endpoint"]
+        if endpoint.get("status") != status:
+            raise ValueError(f"unexpected CAMSS endpoint status on {port}")
+        if camera:
+            sensor = board[f"/camera-mux/i2c-mux/i2c@{port}/camera@10/port/endpoint"]
+            if (endpoint.get("remote-endpoint") != sensor["phandle"] or
+                    sensor.get("remote-endpoint") != endpoint["phandle"]):
+                raise ValueError(f"broken camera link on port {port}")
+        elif "remote-endpoint" in endpoint:
+            raise ValueError(f"unexpected sensor link on CAMSS port {port}")
+    expected = ("27d38b1529e99d5f97e7274b3a8b87e735d53a78a4effe410d2d8e6bc3f31cc2" if camera else
+                "bc0ecc8ec90005074ef34cc19dfc635ef4e156e1d17aa40beedda8dd8471777b")
+    if fingerprint(result) != expected:
         raise ValueError("unexpected device tree property or node")
 
 
 if __name__ == "__main__":
-    data = compile_board(Path(sys.argv[1]).read_bytes())
+    if len(sys.argv) != 3 and not (len(sys.argv) == 4 and sys.argv[3] == "--camera"):
+        raise SystemExit("usage: board.py STOCK.dtb OUT.dtb [--camera]")
+    data = compile_board(Path(sys.argv[1]).read_bytes(), camera=len(sys.argv) == 4)
     with Path(sys.argv[2]).open("xb") as out:
         out.write(data)

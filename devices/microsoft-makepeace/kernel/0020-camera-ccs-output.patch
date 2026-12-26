@@ -1,0 +1,424 @@
+Subject: [PATCH] media: use CCS output dimensions and CSI rate
+
+On the RM-1096 0A2140 module use an OP divider of at least two.
+Keep the 2592x1944 crop and report eight trailing dummy pixels on the
+transmitter. The measured RAW10 pitch is 3256 bytes. Reporting only
+the active width causes a 16-byte drift on every line.
+Keep the native bounds when restoring a larger crop. Use the output
+of a CCS scaler exposing LINK_FREQ for CSI timing. Binning changes
+the pixel array rate independently of the external link. Keep a
+single stream owner for the sensor and undo partially started paths.
+Seed the 0A2140 exposure from its real range at probe. Use one
+control step per supported analogue gain code, adjust the reported gain
+coefficients and limit the uncalibrated software ISP profile to 2x.
+On MSM8226 avoid the 80 MHz RDI overflows seen after reopening IMX214.
+Rotate the RDI frame drop period through four values to handle
+back-to-back updates before the next frame starts.
+
+diff --git a/drivers/media/i2c/ccs/ccs-core.c b/drivers/media/i2c/ccs/ccs-core.c
+--- a/drivers/media/i2c/ccs/ccs-core.c
++++ b/drivers/media/i2c/ccs/ccs-core.c
+@@ -430,6 +430,33 @@
+ 		return rval;
+ 
+ 	return ccs_write(sensor, OP_PLL_MULTIPLIER, pll->op_fr.pll_multiplier);
++}
++
++static bool ccs_is_makepeace_front(struct ccs_sensor *sensor)
++{
++	return sensor->minfo.smia_manufacturer_id == 0x0a &&
++	       sensor->minfo.model_id == 0x2140 &&
++	       sensor->minfo.sensor_model_id == 0x03bb &&
++	       sensor->hwcfg.ext_clk == 9600000 && sensor->hwcfg.lanes == 1;
++}
++
++/*
++ * libcamera's fallback MSV loop advances by one control unit. On the
++ * 0A2140 codes 1..7 round back to 0 during capture. Expose
++ * indices with G = 16 / (16 - index). Limit this profile to 2x.
++ * Higher gain reduced highlight detail and made the fallback loop
++ * alternate between 4x and 5.33x on a stationary indoor scene.
++ */
++static bool ccs_makepeace_gain_steps(struct ccs_sensor *sensor)
++{
++	return ccs_is_makepeace_front(sensor) &&
++	       CCS_LIM(sensor, ANALOG_GAIN_CODE_MIN) == 0 &&
++	       CCS_LIM(sensor, ANALOG_GAIN_CODE_MAX) == 240 &&
++	       CCS_LIM(sensor, ANALOG_GAIN_CODE_STEP) == 16 &&
++	       CCS_LIM(sensor, ANALOG_GAIN_M0) == 0 &&
++	       CCS_LIM(sensor, ANALOG_GAIN_M1) == 0xffff &&
++	       CCS_LIM(sensor, ANALOG_GAIN_C0) == 256 &&
++	       CCS_LIM(sensor, ANALOG_GAIN_C1) == 256;
+ }
+ 
+ static int ccs_pll_try(struct ccs_sensor *sensor, struct ccs_pll *pll)
+@@ -480,6 +507,14 @@
+ 		.min_line_length_pck = CCS_LIM(sensor, MIN_LINE_LENGTH_PCK),
+ 	};
+ 
++	/*
++	 * The RM-1096 front module advertises an OP divider of one, but
++	 * the receiver sees no packets there. Use the factory minimum
++	 * divider of two and let the PLL solver preserve the link rate.
++	 */
++	if (ccs_is_makepeace_front(sensor))
++		lim.op_bk.min_sys_clk_div = max_t(u16, 2, lim.op_bk.min_sys_clk_div);
++
+ 	return ccs_pll_calculate(&client->dev, &lim, pll);
+ }
+ 
+@@ -680,7 +715,9 @@
+ 
+ 	switch (ctrl->id) {
+ 	case V4L2_CID_ANALOGUE_GAIN:
+-		rval = ccs_write(sensor, ANALOG_GAIN_CODE_GLOBAL, ctrl->val);
++		rval = ccs_write(sensor, ANALOG_GAIN_CODE_GLOBAL,
++				 ccs_makepeace_gain_steps(sensor) ?
++				 ctrl->val * 16 : ctrl->val);
+ 
+ 		break;
+ 
+@@ -822,6 +859,7 @@
+ 
+ 	switch (CCS_LIM(sensor, ANALOG_GAIN_CAPABILITY)) {
+ 	case CCS_ANALOG_GAIN_CAPABILITY_GLOBAL: {
++		bool indexed = ccs_makepeace_gain_steps(sensor);
+ 		struct {
+ 			const char *name;
+ 			u32 id;
+@@ -830,11 +868,11 @@
+ 			{ "Analogue Gain m0", V4L2_CID_CCS_ANALOGUE_GAIN_M0,
+ 			  CCS_LIM(sensor, ANALOG_GAIN_M0), },
+ 			{ "Analogue Gain c0", V4L2_CID_CCS_ANALOGUE_GAIN_C0,
+-			  CCS_LIM(sensor, ANALOG_GAIN_C0), },
++			  indexed ? 16 : CCS_LIM(sensor, ANALOG_GAIN_C0), },
+ 			{ "Analogue Gain m1", V4L2_CID_CCS_ANALOGUE_GAIN_M1,
+ 			  CCS_LIM(sensor, ANALOG_GAIN_M1), },
+ 			{ "Analogue Gain c1", V4L2_CID_CCS_ANALOGUE_GAIN_C1,
+-			  CCS_LIM(sensor, ANALOG_GAIN_C1), },
++			  indexed ? 16 : CCS_LIM(sensor, ANALOG_GAIN_C1), },
+ 		};
+ 		struct v4l2_ctrl_config ctrl_cfg = {
+ 			.type = V4L2_CTRL_TYPE_INTEGER,
+@@ -857,9 +895,8 @@
+ 		v4l2_ctrl_new_std(&sensor->pixel_array->ctrl_handler,
+ 				  &ccs_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
+ 				  CCS_LIM(sensor, ANALOG_GAIN_CODE_MIN),
+-				  CCS_LIM(sensor, ANALOG_GAIN_CODE_MAX),
+-				  max(CCS_LIM(sensor, ANALOG_GAIN_CODE_STEP),
+-				      1U),
++				  indexed ? 8 : CCS_LIM(sensor, ANALOG_GAIN_CODE_MAX),
++				  indexed ? 1 : max(CCS_LIM(sensor, ANALOG_GAIN_CODE_STEP), 1U),
+ 				  CCS_LIM(sensor, ANALOG_GAIN_CODE_MIN));
+ 	}
+ 		break;
+@@ -2038,8 +2075,21 @@
+ 			    struct v4l2_subdev_state *sd_state,
+ 			    struct v4l2_subdev_format *fmt)
+ {
++	struct ccs_sensor *sensor = to_ccs_sensor(subdev);
++
+ 	fmt->format = *v4l2_subdev_state_get_format(sd_state, fmt->pad);
+ 	fmt->format.code = __ccs_get_mbus_code(subdev, fmt->pad);
++
++	/*
++	 * SMIA++ 0A2140 appends eight dummy columns (descriptor 0x2008).
++	 * The crop and X_OUTPUT_SIZE count only active pixels. Report the
++	 * complete line only at the transmitter pad so the receiver uses
++	 * 3256 bytes per RAW10 row for 2592 active pixels, not 3240.
++	 */
++	if (subdev == &sensor->src->sd && fmt->pad == CCS_PAD_SRC &&
++	    ccs_is_makepeace_front(sensor) &&
++	    CCS_LIM_AT(sensor, FRAME_FORMAT_DESCRIPTOR, 1) == 0x2008)
++		fmt->format.width += 8;
+ 
+ 	return 0;
+ }
+@@ -2527,6 +2577,7 @@
+ 		    == CCS_DIGITAL_CROP_CAPABILITY_INPUT_CROP)
+ 			return 0;
+ 		return -EINVAL;
++	case V4L2_SEL_TGT_CROP_DEFAULT:
+ 	case V4L2_SEL_TGT_NATIVE_SIZE:
+ 		if (ssd == sensor->pixel_array && sel->pad == CCS_PA_PAD_SRC)
+ 			return 0;
+@@ -2556,7 +2607,11 @@
+ 
+ 	ccs_get_crop_compose(subdev, sd_state, crops, &comp);
+ 
+-	if (sel->pad == ssd->sink_pad) {
++	if (ssd == sensor->pixel_array) {
++		/* The active pad shrinks with a crop. Its native bounds do not. */
++		src_size.width = CCS_LIM(sensor, X_ADDR_MAX) + 1;
++		src_size.height = CCS_LIM(sensor, Y_ADDR_MAX) + 1;
++	} else if (sel->pad == ssd->sink_pad) {
+ 		struct v4l2_mbus_framefmt *mfmt =
+ 			v4l2_subdev_state_get_format(sd_state, sel->pad);
+ 
+@@ -2581,9 +2636,19 @@
+ 
+ 	if (ssd != sensor->pixel_array && sel->pad == CCS_PAD_SINK)
+ 		ccs_propagate(subdev, sd_state, sel->which, V4L2_SEL_TGT_CROP);
+-	else if (sel->which == V4L2_SUBDEV_FORMAT_ACTIVE &&
+-		 ssd == sensor->pixel_array)
+-		sensor->pa_src = sel->r;
++	else {
++		struct v4l2_mbus_framefmt *fmt;
++
++		fmt = v4l2_subdev_state_get_format(sd_state, sel->pad);
++		fmt->width = sel->r.width;
++		fmt->height = sel->r.height;
++		if (sel->which == V4L2_SUBDEV_FORMAT_ACTIVE) {
++			if (ssd == sensor->pixel_array)
++				sensor->pa_src = sel->r;
++			else
++				sensor->src_src = sel->r;
++		}
++	}
+ 
+ 	return 0;
+ }
+@@ -2596,6 +2661,21 @@
+ 	r->height = CCS_LIM(ssd->sensor, Y_ADDR_MAX) + 1;
+ }
+ 
++/* The factory full-resolution RAW10 mode skips a four-pixel border. */
++static void ccs_default_crop(struct ccs_subdev *ssd, struct v4l2_rect *r)
++{
++	ccs_get_native_size(ssd, r);
++	if (ccs_is_makepeace_front(ssd->sensor) &&
++	    r->width == 2600 && r->height == 1952) {
++		if (ssd == ssd->sensor->pixel_array) {
++			r->left = 4;
++			r->top = 4;
++		}
++		r->width = 2592;
++		r->height = 1944;
++	}
++}
++
+ static int ccs_get_selection(struct v4l2_subdev *subdev,
+ 			     struct v4l2_subdev_state *sd_state,
+ 			     struct v4l2_subdev_selection *sel)
+@@ -2612,6 +2692,9 @@
+ 	ccs_get_crop_compose(subdev, sd_state, crops, &comp);
+ 
+ 	switch (sel->target) {
++	case V4L2_SEL_TGT_CROP_DEFAULT:
++		ccs_default_crop(ssd, &sel->r);
++		break;
+ 	case V4L2_SEL_TGT_CROP_BOUNDS:
+ 	case V4L2_SEL_TGT_NATIVE_SIZE:
+ 		if (ssd == sensor->pixel_array) {
+@@ -2901,7 +2984,7 @@
+ 	return 0;
+ }
+ 
+-static const struct v4l2_subdev_ops ccs_ops;
++static const struct v4l2_subdev_ops ccs_ops, ccs_internal_subdev_ops;
+ static const struct media_entity_operations ccs_entity_ops;
+ 
+ static int ccs_register_subdev(struct ccs_sensor *sensor,
+@@ -3003,7 +3086,7 @@
+ 		return 0;
+ 
+ 	if (ssd != sensor->src)
+-		v4l2_subdev_init(&ssd->sd, &ccs_ops);
++		v4l2_subdev_init(&ssd->sd, &ccs_internal_subdev_ops);
+ 
+ 	ssd->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
+ 	ssd->sd.entity.function = function;
+@@ -3057,7 +3140,7 @@
+ 
+ 	mutex_lock(&sensor->mutex);
+ 
+-	ccs_get_native_size(ssd, crop);
++	ccs_default_crop(ssd, crop);
+ 
+ 	fmt->width = crop->width;
+ 	fmt->height = crop->height;
+@@ -3102,6 +3185,15 @@
+ static const struct v4l2_subdev_sensor_ops ccs_sensor_ops = {
+ 	.g_skip_frames = ccs_get_skip_frames,
+ 	.g_skip_top_lines = ccs_get_skip_top_lines,
++};
++
++/*
++ * Only the output entity owns the hardware stream. A pipeline walk
++ * also visits the binner and pixel array of the same sensor.
++ */
++static const struct v4l2_subdev_ops ccs_internal_subdev_ops = {
++	.pad = &ccs_pad_ops,
++	.sensor = &ccs_sensor_ops,
+ };
+ 
+ static const struct v4l2_subdev_ops ccs_ops = {
+@@ -3576,6 +3668,13 @@
+ 
+ 	mutex_lock(&sensor->mutex);
+ 	rval = ccs_pll_blanking_update(sensor);
++	/* The zero placeholder is still valid after setting the real range.
++	 * Seed the first stream once, before enabling runtime PM. Otherwise
++	 * the fallback exposure loop can spend seconds near one line.
++	 */
++	if (!rval && ccs_is_makepeace_front(sensor))
++		rval = __v4l2_ctrl_s_ctrl(sensor->exposure,
++					  sensor->exposure->default_value);
+ 	mutex_unlock(&sensor->mutex);
+ 	if (rval) {
+ 		dev_err(&client->dev, "update mode failed\n");
+diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -2854,6 +2854,13 @@
+ 
+ 		entity = pad->entity;
+ 
++		/* CCS exposes the CSI clock on the output scaler. The
++		 * pixel array reports the pre-binning rate instead.
++		 */
++		if (entity->function == MEDIA_ENT_F_PROC_VIDEO_SCALER &&
++		    v4l2_ctrl_find(media_entity_to_v4l2_subdev(entity)->ctrl_handler,
++				   V4L2_CID_LINK_FREQ))
++			return pad;
+ 		if (entity->function == MEDIA_ENT_F_CAM_SENSOR)
+ 			return pad;
+ 	}
+diff --git a/drivers/media/platform/qcom/camss/camss-video.c b/drivers/media/platform/qcom/camss/camss-video.c
+--- a/drivers/media/platform/qcom/camss/camss-video.c
++++ b/drivers/media/platform/qcom/camss/camss-video.c
+@@ -219,6 +219,39 @@
+ 	return 0;
+ }
+ 
++/* Stop the prefix that actually started, including after a sensor error. */
++static void camss_disable_streams(struct camss_video *video,
++				  struct v4l2_subdev *failed)
++{
++	struct video_device *vdev = &video->vdev;
++	struct media_entity *entity;
++	struct media_pad *pad;
++	struct v4l2_subdev *subdev;
++	int ret;
++
++	entity = &vdev->entity;
++	while (1) {
++		pad = &entity->pads[0];
++		if (!(pad->flags & MEDIA_PAD_FL_SINK))
++			break;
++
++		pad = media_pad_remote_pad_first(pad);
++		if (!pad || !is_media_entity_v4l2_subdev(pad->entity))
++			break;
++
++		entity = pad->entity;
++		subdev = media_entity_to_v4l2_subdev(entity);
++
++		if (subdev == failed)
++			break;
++
++		ret = v4l2_subdev_call(subdev, video, s_stream, 0);
++
++		if (ret && ret != -ENOIOCTLCMD)
++			dev_err(video->camss->dev, "Video pipeline stop failed: %d\n", ret);
++	}
++}
++
+ static int video_start_streaming(struct vb2_queue *q, unsigned int count)
+ {
+ 	struct camss_video *video = vb2_get_drv_priv(q);
+@@ -252,8 +285,10 @@
+ 		subdev = media_entity_to_v4l2_subdev(entity);
+ 
+ 		ret = v4l2_subdev_call(subdev, video, s_stream, 1);
+-		if (ret < 0 && ret != -ENOIOCTLCMD)
++		if (ret < 0 && ret != -ENOIOCTLCMD) {
++			camss_disable_streams(video, subdev);
+ 			goto error;
++		}
+ 	}
+ 
+ 	return 0;
+@@ -271,32 +306,8 @@
+ {
+ 	struct camss_video *video = vb2_get_drv_priv(q);
+ 	struct video_device *vdev = &video->vdev;
+-	struct media_entity *entity;
+-	struct media_pad *pad;
+-	struct v4l2_subdev *subdev;
+-	int ret;
+-
+-	entity = &vdev->entity;
+-	while (1) {
+-		pad = &entity->pads[0];
+-		if (!(pad->flags & MEDIA_PAD_FL_SINK))
+-			break;
+-
+-		pad = media_pad_remote_pad_first(pad);
+-		if (!pad || !is_media_entity_v4l2_subdev(pad->entity))
+-			break;
+-
+-		entity = pad->entity;
+-		subdev = media_entity_to_v4l2_subdev(entity);
+-
+-		ret = v4l2_subdev_call(subdev, video, s_stream, 0);
+-
+-		if (ret && ret != -ENOIOCTLCMD) {
+-			dev_err(video->camss->dev, "Video pipeline stop failed: %d\n", ret);
+-			return;
+-		}
+-	}
+-
++
++	camss_disable_streams(video, NULL);
+ 	video_device_pipeline_stop(vdev);
+ 
+ 	video->ops->flush_buffers(video, VB2_BUF_STATE_ERROR);
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
+--- a/drivers/media/platform/qcom/camss/camss-vfe.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe.c
+@@ -962,8 +962,15 @@
+ 
+ 			camss_add_clock_margin(&min_rate);
+ 
++			/*
++			 * The 8x26 RDI path overflows at the calculated 80 MHz
++			 * for four-lane RAW10. Use the GPLL0 / 3 step or above
++			 * for sensor streams, preserving the no-sensor fallback.
++			 */
+ 			for (j = 0; j < clock->nfreqs; j++)
+-				if (min_rate < clock->freq[j])
++				if (min_rate < clock->freq[j] &&
++				    (vfe->camss->res->version != CAMSS_8x26 ||
++				     clock->freq[j] >= 200000000))
+ 					break;
+ 
+ 			if (j == clock->nfreqs) {
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe-gen1.c b/drivers/media/platform/qcom/camss/camss-vfe-gen1.c
+--- a/drivers/media/platform/qcom/camss/camss-vfe-gen1.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe-gen1.c
+@@ -154,8 +154,22 @@
+ 
+ 	/* We need to toggle update period to be valid on next frame */
+ 	output->drop_update_idx++;
+-	output->drop_update_idx %= VFE_FRAME_DROP_UPDATES;
+-	drop_period = VFE_FRAME_DROP_VAL + output->drop_update_idx;
++	/*
++	 * On MSM8226 a completion and a requeue can both update the same
++	 * RDI before the next SOF. Two toggles then restore the previous
++	 * period and leave the old drop counter running for nearly 1 s.
++	 * Rotate through four periods for steady-state masks. Preserve
++	 * the full interval for sensors requesting long initial skips.
++	 */
++	if (vfe->camss->res->version == CAMSS_8x26 &&
++	    container_of(output, struct vfe_line, output)->id != VFE_LINE_PIX &&
++	    drop_pattern <= 3) {
++		output->drop_update_idx %= 4;
++		drop_period = VFE_FRAME_DROP_VAL - 2 + output->drop_update_idx;
++	} else {
++		output->drop_update_idx %= VFE_FRAME_DROP_UPDATES;
++		drop_period = VFE_FRAME_DROP_VAL + output->drop_update_idx;
++	}
+ 
+ 	for (i = 0; i < output->wm_num; i++) {
+ 		vfe->ops_gen1->wm_set_framedrop_period(vfe, output->wm_idx[i], drop_period);

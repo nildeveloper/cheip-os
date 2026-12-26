@@ -1,0 +1,373 @@
+Subject: [PATCH] media: imx214: support the 9.6 MHz input on Makepeace
+
+Use a 1:125 PLL ratio for the 9.6 MHz reference. Keep
+the existing 1.2 GHz PLL output and limit the 9.6 MHz profile to
+2080x1560 RAW10 with 2x2 Bayer binning after overflow at 4096.
+The 4160x3120 window keeps nearly all of the active sensor area.
+Use the IMX214 2104x1560 binning pattern documented in Rockchip
+develop-4.4, adapted for the four-lane link and 64-bit row alignment.
+Handle regulator errors before reading the sensor ID.
+
+On the 11AD17 module only, check the auxiliary controller identity
+before exposing absolute focus. Ramp in eight-count increments and
+park before the shared power rails are released.
+
+diff --git a/drivers/media/i2c/imx214.c b/drivers/media/i2c/imx214.c
+--- a/drivers/media/i2c/imx214.c
++++ b/drivers/media/i2c/imx214.c
+@@ -11,6 +11,7 @@
+ #include <linux/gpio/consumer.h>
+ #include <linux/i2c.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ #include <linux/regulator/consumer.h>
+@@ -247,6 +248,12 @@
+ struct imx214 {
+ 	struct device *dev;
+ 	struct clk *xclk;
++	const struct imx214_mode *modes;
++	unsigned int num_modes;
++	u32 xclk_rate;
++	struct regmap *lens;
++	int lens_pos;
++	bool setting_up;
+ 	struct regmap *regmap;
+ 
+ 	struct v4l2_subdev sd;
+@@ -394,6 +401,29 @@
+ 	{ CCI_REG8(0x4177), 0x3C },
+ 	{ CCI_REG8(0xAE20), 0x04 },
+ 	{ CCI_REG8(0xAE21), 0x5C },
++};
++
++/*
++ * The 9.6 MHz board uses four CSI lanes. Keep the existing 480 Mpix/s
++ * timing, but bin the active array before CSI. Trim 24 columns per side
++ * to get 4:3 and an integral number of 64-bit RAW10 words per line.
++ */
++static const struct cci_reg_sequence imx214_binned[] = {
++	{ IMX214_REG_X_ADD_STA, 24 },
++	{ IMX214_REG_Y_ADD_STA, 0 },
++	{ IMX214_REG_X_ADD_END, 4183 },
++	{ IMX214_REG_Y_ADD_END, 3119 },
++	{ IMX214_REG_BINNING_MODE, IMX214_BINNING_ENABLE },
++	{ IMX214_REG_BINNING_TYPE, 0x22 },
++	{ IMX214_REG_BINNING_WEIGHTING, IMX214_BINNING_BAYER },
++	{ IMX214_REG_SCALE_M, 16 },
++	{ IMX214_REG_X_OUTPUT_SIZE, 2080 },
++	{ IMX214_REG_Y_OUTPUT_SIZE, 1560 },
++	{ IMX214_REG_DIG_CROP_WIDTH, 2080 },
++	{ IMX214_REG_DIG_CROP_HEIGHT, 1560 },
++	{ CCI_REG8(0x3a03), 0x06 },
++	{ CCI_REG8(0x3a04), 0x68 },
++	{ CCI_REG8(0x3a05), 0x01 },
+ };
+ 
+ static const struct cci_reg_sequence mode_table_common[] = {
+@@ -539,6 +569,15 @@
+ 	},
+ };
+ 
++static const struct imx214_mode imx214_mode_2080x1560 = {
++	.width = 2080,
++	.height = 1560,
++	.vts_def = 3194,
++	/* Reuse the four-lane timing, override geometry before stream on. */
++	.num_of_regs = ARRAY_SIZE(mode_1920x1080),
++	.reg_table = mode_1920x1080,
++};
++
+ static inline struct imx214 *to_imx214(struct v4l2_subdev *sd)
+ {
+ 	return container_of(sd, struct imx214, sd);
+@@ -566,10 +605,75 @@
+ 		return ret;
+ 	}
+ 
++	usleep_range(1500, 2000);
+ 	gpiod_set_value_cansleep(imx214->enable_gpio, 1);
+ 	usleep_range(12000, 15000);
+ 
+ 	return 0;
++}
++
++/*
++ * The 11AD17 module has a second client on the same switched CCI bus.
++ * It loses power with the sensor. Use only the observed controller
++ * revision and the range exercised on RM-1096. A missing actuator
++ * must not prevent a working sensor from delivering pictures.
++ */
++#define MAKEPEACE_LENS_ID	CCI_REG16(0x00)
++#define MAKEPEACE_LENS_DAC	CCI_REG16(0x03)
++#define MAKEPEACE_LENS_MAX	472
++#define MAKEPEACE_LENS_DEFAULT	352
++
++static void imx214_init_lens(struct imx214 *imx214)
++{
++	struct i2c_client *sensor = to_i2c_client(imx214->dev);
++	struct i2c_client *vcm;
++	struct regmap *map;
++	u64 val;
++
++	if (imx214->xclk_rate != 9600000 ||
++	    !of_machine_is_compatible("microsoft,makepeace"))
++		return;
++
++	if (cci_read(imx214->regmap, CCI_REG16(0), &val, NULL) ||
++	    val != 0xad17 ||
++	    cci_read(imx214->regmap, CCI_REG8(3), &val, NULL) || val != 0x11)
++		return;
++
++	vcm = devm_i2c_new_dummy_device(imx214->dev, sensor->adapter, 0x0e);
++	if (IS_ERR(vcm))
++		return;
++
++	map = devm_cci_regmap_init_i2c(vcm, 8);
++	if (IS_ERR(map) || cci_read(map, MAKEPEACE_LENS_ID, &val, NULL) ||
++	    val != 0x6405)
++		return;
++
++	imx214->lens = map;
++	dev_info(imx214->dev, "11AD17 focus controller detected\n");
++}
++
++static int imx214_move_lens(struct imx214 *imx214, int target)
++{
++	int ret;
++	u64 val;
++
++	while (imx214->lens_pos != target) {
++		int next = imx214->lens_pos +
++			   clamp(target - imx214->lens_pos, -8, 8);
++
++		ret = cci_write(imx214->lens, MAKEPEACE_LENS_DAC, next, NULL);
++		if (ret)
++			return ret;
++
++		imx214->lens_pos = next;
++		usleep_range(3500, 4500);
++	}
++
++	ret = cci_read(imx214->lens, MAKEPEACE_LENS_DAC, &val, NULL);
++	if (ret)
++		return ret;
++
++	return val == target ? 0 : -EIO;
+ }
+ 
+ static int __maybe_unused imx214_power_off(struct device *dev)
+@@ -578,7 +682,14 @@
+ 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
+ 	struct imx214 *imx214 = to_imx214(sd);
+ 
++	if (imx214->lens && imx214->lens_pos) {
++		if (imx214_move_lens(imx214, 0))
++			dev_warn(dev, "could not park camera lens\n");
++		imx214->lens_pos = 0;
++	}
++
+ 	gpiod_set_value_cansleep(imx214->enable_gpio, 0);
++	usleep_range(1500, 2000);
+ 
+ 	clk_disable_unprepare(imx214->xclk);
+ 
+@@ -639,11 +750,11 @@
+ 	if (fse->code != code)
+ 		return -EINVAL;
+ 
+-	if (fse->index >= ARRAY_SIZE(imx214_modes))
++	if (fse->index >= imx214->num_modes)
+ 		return -EINVAL;
+ 
+-	fse->min_width = fse->max_width = imx214_modes[fse->index].width;
+-	fse->min_height = fse->max_height = imx214_modes[fse->index].height;
++	fse->min_width = fse->max_width = imx214->modes[fse->index].width;
++	fse->min_height = fse->max_height = imx214->modes[fse->index].height;
+ 
+ 	return 0;
+ }
+@@ -688,8 +799,8 @@
+ 	struct v4l2_rect *__crop;
+ 	const struct imx214_mode *mode;
+ 
+-	mode = v4l2_find_nearest_size(imx214_modes,
+-				      ARRAY_SIZE(imx214_modes), width, height,
++	mode = v4l2_find_nearest_size(imx214->modes,
++				      imx214->num_modes, width, height,
+ 				      format->format.width,
+ 				      format->format.height);
+ 
+@@ -702,6 +813,12 @@
+ 	__crop = v4l2_subdev_state_get_crop(sd_state, 0);
+ 	__crop->width = mode->width;
+ 	__crop->height = mode->height;
++	if (mode == &imx214_mode_2080x1560) {
++		__crop->left = IMX214_PIXEL_ARRAY_LEFT + 24;
++		__crop->top = IMX214_PIXEL_ARRAY_TOP;
++		__crop->width *= 2;
++		__crop->height *= 2;
++	}
+ 
+ 	if (format->which == V4L2_SUBDEV_FORMAT_ACTIVE) {
+ 		int exposure_max;
+@@ -765,12 +882,13 @@
+ static int imx214_entity_init_state(struct v4l2_subdev *subdev,
+ 				    struct v4l2_subdev_state *sd_state)
+ {
++	struct imx214 *imx214 = to_imx214(subdev);
+ 	struct v4l2_subdev_format fmt = { };
+ 
+ 	fmt.which = sd_state ? V4L2_SUBDEV_FORMAT_TRY : V4L2_SUBDEV_FORMAT_ACTIVE;
+ 	fmt.format.code = MEDIA_BUS_FMT_SRGGB10_1X10;
+-	fmt.format.width = imx214_modes[0].width;
+-	fmt.format.height = imx214_modes[0].height;
++	fmt.format.width = imx214->modes[0].width;
++	fmt.format.height = imx214->modes[0].height;
+ 
+ 	imx214_set_format(subdev, sd_state, &fmt);
+ 
+@@ -821,6 +939,14 @@
+ 		return 0;
+ 
+ 	switch (ctrl->id) {
++	case V4L2_CID_FOCUS_ABSOLUTE:
++		ret = imx214_move_lens(imx214, ctrl->val);
++		if (ret)
++			dev_warn_ratelimited(imx214->dev, "lens move failed: %d\n", ret);
++		/* Allow streaming even if a move fails during control setup. */
++		if (imx214->setting_up)
++			ret = 0;
++		break;
+ 	case V4L2_CID_ANALOGUE_GAIN:
+ 		cci_write(imx214->regmap, IMX214_REG_ANALOG_GAIN,
+ 			  ctrl->val, &ret);
+@@ -884,7 +1010,7 @@
+ 		.width = 1120,
+ 		.height = 1120,
+ 	};
+-	const struct imx214_mode *mode = &imx214_modes[0];
++	const struct imx214_mode *mode = &imx214->modes[0];
+ 	struct v4l2_fwnode_device_properties props;
+ 	struct v4l2_ctrl_handler *ctrl_hdlr;
+ 	int exposure_max, exposure_def;
+@@ -899,6 +1025,11 @@
+ 	ret = v4l2_ctrl_handler_init(&imx214->ctrls, 13);
+ 	if (ret)
+ 		return ret;
++
++	if (imx214->lens)
++		v4l2_ctrl_new_std(ctrl_hdlr, &imx214_ctrl_ops,
++				  V4L2_CID_FOCUS_ABSOLUTE, 0, MAKEPEACE_LENS_MAX,
++				  1, MAKEPEACE_LENS_DEFAULT);
+ 
+ 	imx214->pixel_rate = v4l2_ctrl_new_std(ctrl_hdlr, NULL,
+ 					       V4L2_CID_PIXEL_RATE, 0,
+@@ -1020,6 +1151,13 @@
+ 		return ret;
+ 	}
+ 
++	if (imx214->xclk_rate == 9600000) {
++		ret = cci_write(imx214->regmap, IMX214_REG_EXCK_FREQ,
++				DIV_ROUND_CLOSEST(9600 * 256, 1000), NULL);
++		if (ret)
++			return ret;
++	}
++
+ 	ret = cci_write(imx214->regmap, IMX214_REG_CSI_LANE_MODE,
+ 			IMX214_CSI_4_LANE_MODE, NULL);
+ 	if (ret) {
+@@ -1029,7 +1167,7 @@
+ 
+ 	state = v4l2_subdev_get_locked_active_state(&imx214->sd);
+ 	fmt = v4l2_subdev_state_get_format(state, 0);
+-	mode = v4l2_find_nearest_size(imx214_modes, ARRAY_SIZE(imx214_modes),
++	mode = v4l2_find_nearest_size(imx214->modes, imx214->num_modes,
+ 				      width, height, fmt->width, fmt->height);
+ 	ret = cci_multi_reg_write(imx214->regmap, mode->reg_table,
+ 				  mode->num_of_regs, NULL);
+@@ -1038,11 +1176,23 @@
+ 		return ret;
+ 	}
+ 
++	/* Preserve the 1.2 GHz PLL output with a 9.6 MHz reference. */
++	if (imx214->xclk_rate == 9600000) {
++		cci_multi_reg_write(imx214->regmap, imx214_binned,
++				    ARRAY_SIZE(imx214_binned), &ret);
++		cci_write(imx214->regmap, IMX214_REG_PREPLLCK_VT_DIV, 1, &ret);
++		cci_write(imx214->regmap, IMX214_REG_PLL_VT_MPY, 125, &ret);
++		if (ret)
++			return ret;
++	}
++
+ 	usleep_range(10000, 10500);
+ 
+ 	cci_write(imx214->regmap, IMX214_REG_TEMP_SENSOR_CONTROL, 0x01, NULL);
+ 
++	imx214->setting_up = true;
+ 	ret = __v4l2_ctrl_handler_setup(&imx214->ctrls);
++	imx214->setting_up = false;
+ 	if (ret < 0) {
+ 		dev_err(imx214->dev, "could not sync v4l2 controls\n");
+ 		return ret;
+@@ -1133,8 +1283,8 @@
+ 	if (fie->index != 0)
+ 		return -EINVAL;
+ 
+-	mode = v4l2_find_nearest_size(imx214_modes,
+-				ARRAY_SIZE(imx214_modes), width, height,
++	mode = v4l2_find_nearest_size(imx214->modes,
++				imx214->num_modes, width, height,
+ 				fie->width, fie->height);
+ 
+ 	fie->code = imx214_get_format_code(imx214);
+@@ -1276,10 +1426,30 @@
+ 		return dev_err_probe(dev, PTR_ERR(imx214->xclk),
+ 				     "failed to get xclk\n");
+ 
+-	ret = clk_set_rate(imx214->xclk, IMX214_DEFAULT_CLK_FREQ);
++	imx214->xclk_rate = IMX214_DEFAULT_CLK_FREQ;
++	if (device_property_present(dev, "clock-frequency")) {
++		ret = device_property_read_u32(dev, "clock-frequency", &imx214->xclk_rate);
++		if (ret)
++			return ret;
++		if (imx214->xclk_rate != 9600000 &&
++		    imx214->xclk_rate != IMX214_DEFAULT_CLK_FREQ)
++			return -EINVAL;
++	}
++	imx214->modes = imx214_modes;
++	imx214->num_modes = ARRAY_SIZE(imx214_modes);
++	/* The 4096-wide mode overflows the Makepeace RDI path. */
++	if (imx214->xclk_rate == 9600000) {
++		imx214->modes = &imx214_mode_2080x1560;
++		imx214->num_modes = 1;
++	}
++
++	ret = clk_set_rate(imx214->xclk, imx214->xclk_rate);
+ 	if (ret)
+ 		return dev_err_probe(dev, ret,
+ 				     "failed to set xclk frequency\n");
++
++	if (clk_get_rate(imx214->xclk) != imx214->xclk_rate)
++		return -ERANGE;
+ 
+ 	ret = imx214_get_regulators(dev, imx214);
+ 	if (ret < 0)
+@@ -1302,12 +1472,15 @@
+ 	 * Enable power initially, to avoid warnings
+ 	 * from clk_disable on power_off
+ 	 */
+-	imx214_power_on(imx214->dev);
++	ret = imx214_power_on(imx214->dev);
++	if (ret)
++		return ret;
+ 
+ 	ret = imx214_identify_module(imx214);
+ 	if (ret)
+ 		goto error_power_off;
+ 
++	imx214_init_lens(imx214);
+ 	ret = imx214_ctrls_init(imx214);
+ 	if (ret < 0)
+ 		goto error_power_off;

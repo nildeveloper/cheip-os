@@ -86,6 +86,9 @@ def customize(boot, root, stage, payload, work):
     subprocess.run(["sh", HERE.parent / "build.sh", stock, overlay, payload], check=True)
     inject(boot, overlay)
     inject(root, stage, service=True)
+    expected = (HERE.parent / "pkg/runtime/libcamera.yaml").read_bytes()
+    if read(root, "cat /etc/libcamera/configuration.yaml") != expected:
+        raise ValueError("missing or inconsistent libcamera configuration for the desktop")
     for name in [DT, "xl/" + DT]:
         board.verify_board(read(boot, "cat /" + name))
     if read(root, "stat /var/lib/cheip/modem-on") or b"symlink" not in read(

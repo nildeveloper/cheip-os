@@ -38,7 +38,7 @@ The phone observations below come from the earlier test card. Clean-image result
 | Audio / 音频 | A2DP worked intermittently. Four reconnects did not establish Wi-Fi causation. 复测锁屏音抢占和杂音，PTA 试验保持关闭。 |
 | Browser / 浏览器 | Replacing a damaged WebKit library fixed a minimal reproduction on the old card. 新卡使用上游库，复测网页加载、旋转和退桌面。 |
 | Chinese / 中文 | Host translation and Pinyin tests passed. Check layout and persistence. 在设置中切换简体中文，检查横竖屏排版、拼音候选和重启后语言。 |
-| Peripherals / 外设 | PN547 registered. Tag reading, camera power sequencing and safe flash limits remain open. NFC 尚未验证读卡，相机和手电待确认供电参数。 |
+| Peripherals / 外设 | PN547 registered. [Both cameras](TESTING.md#camera-modules--双摄模组) delivered preview buffers and in-memory JPEGs on a test DTB. NFC tag reading and flash limits remain open. 专用测试树已取得前后摄预览帧和内存 JPEG，NFC 读卡与闪光灯限流仍待确认。 |
 | Modem / 基带 | The MSM8926 driver can bind. Keep MSS offline. 蜂窝和卫星定位不可用，网络定位单独验证。 |
 | Power / 电源 | Charging accuracy, suspend, OTA compatibility and dual boot remain unverified. 充电读数、休眠、更新保留适配和双启动仍待验证。 |
 

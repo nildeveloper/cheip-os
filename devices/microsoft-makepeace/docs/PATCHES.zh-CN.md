@@ -2,7 +2,7 @@
 
 [English](PATCHES.md) · [构建指南](BUILD.md) · [真机验收表](TESTING.md) · [设备说明](../README.zh-CN.md)
 
-适用于 Lumia 640 XL LTE 双卡版 RM-1096，基于 Cheip OS 0.6.46。**完整的 RM-1096 构建会自动应用 16 个设备内核补丁和 4 个用户空间补丁。** 另有 13 个上游公共内核补丁。下文的编号只指设备内核补丁。
+适用于 Lumia 640 XL LTE 双卡版 RM-1096，基于 Cheip OS 0.6.46。**完整的 RM-1096 构建会自动应用 20 个设备内核补丁和 4 个用户空间补丁。** 另有 13 个上游公共内核补丁。下文的编号只指设备内核补丁。
 
 ## 先按现象查
 
@@ -19,7 +19,7 @@
 
 ## 哪个镜像包含这些补丁
 
-[公共发布流程](../../../.github/workflows/release.yml)生成的 `dist-qcom-msm8226.img.xz` 是基础镜像。只切换到 Makepeace 设备树不会应用这 20 个补丁。设备 PR 保留公共内核。在 `dev/microsoft-makepeace` 上，[可选设备内核](../kernel/README.md)应用 16 个补丁，[完整镜像](BUILD.md)还会应用 4 个用户空间补丁。开发分支的[手动工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)使用同一套设备脚本。
+[公共发布流程](../../../.github/workflows/release.yml)生成的 `dist-qcom-msm8226.img.xz` 是基础镜像。只切换到 Makepeace 设备树不会应用这 24 个补丁。设备 PR 保留公共内核。在 `dev/microsoft-makepeace` 上，[可选设备内核](../kernel/README.md)应用 20 个补丁，[完整镜像](BUILD.md)还会应用 4 个用户空间补丁。开发分支的[手动工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)使用同一套设备脚本。
 
 刷卡前，核对产物 `makepeace-rm1096-sd-<运行号>` 中的 `build-info.json`。确认 `model` 为 `RM-1096`、`source` 对应预期提交、`kernel` 为 `6.16.12-makepeace`、`modem` 为 `off`，再按[安装说明](../README.zh-CN.md)校验镜像摘要。
 
@@ -27,7 +27,7 @@
 
 | 顺序 | 入口 | 做了什么 |
 | --- | --- | --- |
-| 1. 内核 | [build.sh](../build.sh) | 从固定的 [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8) 导出源码。先应用[上游公共补丁](../../../kernel/)，再按文件名应用 [0001 至 0016](../kernel/)。合并 [config-additions](../kernel/config-additions)，生成内核与配套模块。 |
+| 1. 内核 | [build.sh](../build.sh) | 从固定的 [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8) 导出源码。先应用[上游公共补丁](../../../kernel/)，再按文件名应用 [0001 至 0020](../kernel/)。合并 [config-additions](../kernel/config-additions)，生成内核与配套模块。 |
 | 2. 用户空间 | [prepare.sh](../build/prepare.sh) | 在独立的上游源码副本中依次应用 [shell.patch](../patches/shell.patch)、[services.patch](../patches/services.patch)、[browser.patch](../patches/browser.patch)。[中文准备脚本](../pkg/zh-CN/prepare.sh) 最后应用 [zh.patch](../patches/zh.patch)，生成词库、安装译文与字体。 |
 | 3. 桌面与服务 | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | 交叉编译 ARMv7 桌面，放入服务、私有相机依赖、内存优先级配置和模块。单独替换内核无法获得这些改动。 |
 | 4. 设备树与镜像 | [board.py](../kernel/board.py) · [assemble.py](../build/assemble.py) | 在指定版本的原始 Makepeace DTB 上应用 [makepeace.dtsi](../kernel/makepeace.dtsi)。校验全部属性，更新根目录和 `/xl/` 两个副本，让 extlinux 选用后者。重建 initramfs，回读文件并检查两个文件系统。 |
@@ -74,17 +74,28 @@
 
 ## 相机与手电筒
 
-**相机目前保留在驱动准备阶段。** 内核可包含 CAMSS 与 CCS 模块，设备树仍将 `camss@fda0ac00` 设为 `disabled`。下表中的开流和格式验证留到传感器、时钟及供电时序确认后进行。
+普通镜像关闭 CAMSS。[双摄测试](TESTING.md#camera-modules--双摄模组)仅使用可选设备树，前后摄均已取得原始帧。[stage.sh](../build/stage.sh) 将 [libcamera.yaml](../pkg/runtime/libcamera.yaml) 安装至 `/etc/libcamera/configuration.yaml`，指定 CPU 处理和私有 IPA 路径。Lumia 桌面在安全执行模式下无法依赖 libcamera 环境变量。缺少此文件时，SSH 预览正常，桌面前后摄都提示 `Camera stopped`。[camera-preview.sh](../tests/camera-preview.sh) 已收到 6 帧 RGBA。实机应用已能打开并保存照片。前摄新增 `front bars` 行对齐检查，后摄方向和画质待修正。
 
 | 补丁 | 解决的问题 | 验证条件 |
 | --- | --- | --- |
 | [0002 · DMA](../kernel/0002-camss-dma.patch) | VFE 每个图像平面只接受一个起始地址，改用连续 DMA 缓冲区。 | 确认使用 `vb2_dma_contig`，后续测试各平面的连续映射。 |
 | [0003 · VFE](../kernel/0003-camss-vfe41.patch) | 根据行跨度和高度设置 RDI 帧写入范围，释放时清除配置。 | 后续切换分辨率，核对写入边界和缓冲区完整性。 |
 | [0004 · ARM32](../kernel/0004-camss-arm32.patch) | 在 0002 提供连续 DMA 后允许 32 位 ARM 构建 CAMSS。 | 检查 `CONFIG_VIDEO_QCOM_CAMSS=m` 和配套模块。 |
-| [0005 · 平台资源](../kernel/0005-camss-msm8226.patch) | 加入 MSM8226 资源和版本判断，部分沿用 MSM8916。寄存器兼容性尚未完整验证。 | 检查模块匹配项，逐项核对资源与板级资料。 |
+| [0005 · 平台资源](../kernel/0005-camss-msm8226.patch) | 加入 MSM8226 资源和版本判断，部分沿用 MSM8916。寄存器兼容性尚未完整验证。 | 实机 CSID0/1 经 ISPIF 和 VFE 采集测试图通过，外部 MIPI 输入需单独验证。 |
 | [0011 · CCS 尺寸](../kernel/0011-ccs-sizes.patch) | 像素阵列只枚举当前格式的真实尺寸，拒绝无效索引。 | 后续比对枚举结果和 `G_FMT`。 |
-| [0014 · 采集通路](../kernel/0014-camss-stream.patch) | 处理两个 CSID 共用一个 VFE 的电源引用，补齐失败回退，容许未实现的可选操作。 | 后续分别检查两路开关流、异常退出和资源释放。 |
+| [0014 · 采集通路](../kernel/0014-camss-stream.patch) | 处理两个 CSID 共用一个 VFE 的电源引用，补齐失败回退，容许未实现的可选操作。 | 两路逐次启停后可再采集。异常回退与同时采集需单独验证。 |
 | [0015 · CCS 状态](../kernel/0015-ccs-core.patch) | 为像素阵列和合并器初始化状态，保留接收端格式，允许原生阵列宽于最终输出。 | 后续验证像素阵列、合并器、缩放器的格式协商。 |
+| [0017 · 相机主时钟](../kernel/0017-msm8226-camera-mclk.patch) | 增加 XO 二分频。 | 两路时钟均读回 9.6 MHz，关闭后使用计数归零。 |
+| [0018 · 后摄](../kernel/0018-imx214-xclk.patch) | 在 9.6 MHz 输入下保持四通道，使用 2×2 Bayer 合并。 | 2080×1560 后摄输入，彩条通过，内存 JPEG 2072×1560。 11AD17 的 0x6405 控制器已验证绝对焦点 352，未启用自动追焦。 |
+| [0019 · 摄像头互斥](../kernel/0019-makepeace-camera-mux.patch) | 对两颗同地址摄像头分别提供逻辑总线，释放供电时同步休眠 CCI。 | 重启后两路均自动绑定。反复切换与失败恢复仍需验证。 |
+| [0020 · 前摄输出](../kernel/0020-camera-ccs-output.patch) | 保留原生裁切边界，0A2140 默认取 2592×1944 有效区域，输出时钟至少二分频。 | 计入 8 个填充像素，行距 3256 字节，原始帧和预览彩条对齐，无需原厂二进制。 首次曝光为 1957 行，调整增益步长并限至 2 倍。轮换四个 RDI 周期，见[预览间隔](TESTING.md#preview-cadence--预览间隔)。 |
+
+**RM-1096 供电与识别依据**
+
+- 原厂 029D1F（`02177.00000.15313.35003`）的 DSDT 与 023BEA、02A020、01E551 逐字节相同。后摄 `CAMS` 和前摄 `CAMF` 的 D0 表都先请求 L19 2.80 V，再请求 S4、L6、LVS1 1.80 V，随后申请 CSI 与 PHY 定时器 200 MHz、MCLK 9.6 MHz。后摄依次配置 GPIO26 和 36，前摄为 GPIO27 和 35。前摄还依赖 CAMS，D0 同时请求 CSI0 和 CSI1。D3 先撤控制信号再关时钟和供电。表中请求值不能代替实测值。
+- 两个原厂 `qccam*sensor*SMIApp8626.sys` 的查询表相同，记录为 8 位地址 `0x20` 配寄存器 `0x0003`、`0x42` 配 `0x300a`，均使用两字节寄存器地址。换算为 Linux 地址分别是 `0x10` 和 `0x21`。实机逐路供电后，两颗模组都在 CCI0 的 0x10 应答。后摄为 AD17 / 0214，前摄为 2140 / 03BB。
+- [CCS](https://github.com/msm8226-mainline/linux/blob/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8/drivers/media/i2c/ccs/ccs-core.c) 使用批量供电，且解析端点时就需要 `link-frequencies`。0019 管理共享电源的顺序和互斥。禁止把 200 MHz 定时器频率填成传感器链路频率。
+- [CAMSS](https://github.com/msm8226-mainline/linux/blob/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8/drivers/media/platform/qcom/camss/camss.c) 要求每个可用端点都连接远端。两路占位端点均显式禁用，已在独立测试设备树中验证两路 CSID 测试图。接入传感器时只启用配好双向连接的一路，正常构建仍禁止开启 CAMSS。
 
 **手电筒目前只具备诊断能力。** 下列字段仅在硬件匹配并绑定后才可能出现。不要依据寄存器值猜测安全电流或手动开启升压。
 

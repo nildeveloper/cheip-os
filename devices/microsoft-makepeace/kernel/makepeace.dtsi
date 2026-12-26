@@ -34,6 +34,8 @@
 		status = "disabled";
 		vdda-supply = <0x145>;
 
+		// CAMSS parses every available endpoint and requires a remote sensor.
+		// Enable each endpoint only with its matching remote-endpoint.
 		ports {
 			#address-cells = <0x01>;
 			#size-cells = <0x00>;
@@ -42,6 +44,7 @@
 				reg = <0x00>;
 
 				endpoint {
+					status = "disabled";
 					bus-type = <0x04>;
 					data-lanes = <0x00 0x02 0x03 0x04>;
 				};
@@ -51,6 +54,7 @@
 				reg = <0x01>;
 
 				endpoint {
+					status = "disabled";
 					bus-type = <0x04>;
 					data-lanes = <0x00>;
 				};

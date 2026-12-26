@@ -4,6 +4,9 @@
 set -efu
 die() { echo "$*" >&2; exit 1; }
 here=$(realpath "$(dirname "$0")")
+if [ "$#" -eq 3 ] && [ "$1" = camera-dtb ]; then
+    exec python3 -B "$here/kernel/board.py" "$2" "$3" --camera
+fi
 if [ "$#" -eq 3 ] && [ "$1" = dtb ]; then
     exec python3 -B "$here/kernel/board.py" "$2" "$3"
 fi

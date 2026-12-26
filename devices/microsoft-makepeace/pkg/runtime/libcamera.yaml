@@ -1,0 +1,12 @@
+---
+version: 1
+configuration:
+  ipa:
+    module_paths:
+      - /usr/lib/cheip/makepeace/lib/libcamera/ipa
+    config_paths:
+      - /usr/lib/cheip/makepeace/share/libcamera/ipa
+    proxy_paths:
+      - /usr/lib/cheip/makepeace/libexec/libcamera
+  software_isp:
+    mode: cpu

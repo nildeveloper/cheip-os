@@ -33,7 +33,7 @@ build() { make -j"${JOBS:-$(nproc)}" O="$work/out" "$@"; }
 build olddefconfig
 for option in PM_DEVFREQ=y DEVFREQ_GOV_SIMPLE_ONDEMAND=y DEVFREQ_THERMAL=y \
     BMC150_ACCEL_I2C=m CHARGER_QCOM_SMBB=y DMA_CMA=y TRACEPOINTS=y \
-    RMI4_F1A=y VIDEO_QCOM_CAMSS=m VIDEO_CCS=m QCOM_SPMI_IADC=m WCN36XX=m \
+    RMI4_F1A=y VIDEO_QCOM_CAMSS=m VIDEO_CCS=m VIDEO_IMX214=m I2C_MUX_MAKEPEACE=m QCOM_SPMI_IADC=m WCN36XX=m \
     NFC_NXP_NCI_I2C=m BACKLIGHT_QCOM_WLED=y LEDS_QCOM_FLASH=y SND_SOC_WCD9306=m \
     MODULE_COMPRESS_ZSTD=y MODULE_SIG_ALL=y; do
     grep -Fx "CONFIG_$option" "$work/out/.config"
@@ -56,7 +56,7 @@ for link in "$mods/build" "$mods/source"; do
     if [[ -L $link ]]; then unlink "$link"; fi
 done
 depmod -b "$dest" "$release"
-for module in wcn36xx snd-soc-wcd9306 q6voice qcom-camss ccs nxp-nci_i2c \
+for module in wcn36xx snd-soc-wcd9306 q6voice qcom-camss ccs imx214 makepeace-camera nxp-nci_i2c \
         bmc150_accel_i2c qcom-spmi-iadc; do
     test "$(modinfo -b "$dest" -k "$release" -F vermagic "$module" | cut -d' ' -f1)" = "$release"
     test -n "$(modinfo -b "$dest" -k "$release" -F signer "$module")"

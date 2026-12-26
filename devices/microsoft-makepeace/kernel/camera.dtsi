@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Optional RM-1096 sensor configuration for the matching Makepeace kernel.
+&{/soc/camss@fda0ac00} {
+	status = "okay";
+};
+&{/remoteproc/smd-edge/rpm-requests/regulators/l19} {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <2800000>;
+};
+&{/remoteproc/smd-edge/rpm-requests/regulators/lvs1} {
+	status = "okay";
+};
+/ {
+	camera-mux {
+		compatible = "microsoft,makepeace-camera-mux";
+		i2c-parent = <&{/soc/cci@fda0c000/i2c-bus@0}>;
+		vana-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l19}>;
+		s4-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/s4}>;
+		vio-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l6}>;
+		vdd-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/lvs1}>;
+		rear_supply: rear-power { regulator-name = "cam-rear"; };
+		front_supply: front-power { regulator-name = "cam-front"; };
+
+		i2c-mux {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			i2c@0 {
+				reg = <0>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				camera@10 {
+					compatible = "sony,imx214";
+					reg = <0x10>;
+					pinctrl-names = "default";
+					pinctrl-0 = <&{/soc/pinctrl@fd510000/cam-mclk0-state}>;
+					clocks = <0x02 77>;
+					clock-frequency = <9600000>;
+					enable-gpios = <0x26 36 0>;
+					vdda-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l19}>;
+					vddd-supply = <&rear_supply>;
+					vdddo-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l6}>;
+					orientation = <1>;
+					rotation = <90>;
+					port {
+						rear_out: endpoint {
+							bus-type = <4>;
+							data-lanes = <1 2 3 4>;
+							link-frequencies = /bits/ 64 <600000000>;
+							remote-endpoint = <&{/soc/camss@fda0ac00/ports/port@0/endpoint}>;
+						};
+					};
+				};
+			};
+			i2c@1 {
+				reg = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				camera@10 {
+					compatible = "nokia,smia";
+					reg = <0x10>;
+					pinctrl-names = "default";
+					pinctrl-0 = <&{/soc/pinctrl@fd510000/cam-mclk1-state}>;
+					clocks = <0x02 78>;
+					clock-frequency = <9600000>;
+					reset-gpios = <0x26 35 1>;
+					vana-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l19}>;
+					vcore-supply = <&front_supply>;
+					vio-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l6}>;
+					orientation = <0>;
+					rotation = <270>;
+					port {
+						front_out: endpoint {
+							bus-type = <4>;
+							data-lanes = <1>;
+							link-frequencies = /bits/ 64 <480000000>;
+							remote-endpoint = <&{/soc/camss@fda0ac00/ports/port@1/endpoint}>;
+						};
+					};
+				};
+			};
+		};
+	};
+};
+&{/soc/camss@fda0ac00/ports/port@0/endpoint} {
+	status = "okay";
+	clock-lanes = <1>;
+	remote-endpoint = <&rear_out>;
+};
+&{/soc/camss@fda0ac00/ports/port@1/endpoint} {
+	status = "okay";
+	clock-lanes = <1>;
+	remote-endpoint = <&front_out>;
+};
