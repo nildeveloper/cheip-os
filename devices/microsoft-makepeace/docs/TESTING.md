@@ -23,6 +23,10 @@ USB SSH 可用后，从仓库根目录运行。脚本只读设备树、服务标
 ssh cheip@172.16.42.1 sh -s < devices/microsoft-makepeace/tests/report.sh > "$HOME/makepeace-boot.txt"
 ```
 
+Compare `phase=first-frame`, `first-wlan-ready-s`, `first-association-s` and `audio-request` on the same boot. A first frame does not establish responsiveness. For the recovery path, check for `wifi-hal-ready` and `wifi-associate-async`. If an AP is unavailable, verify that audio can start before association. Check actual playback separately. Missing timestamps are unknown.
+
+用同一次启动的首帧、无线固件就绪、首次关联和音频请求时间作对照。首帧出现后另测触控响应。无线恢复时检查 `wifi-hal-ready` 和 `wifi-associate-async`。没有可用热点时，确认音频可以先启动，再实际试听。缺失的时间点记为未知。
+
 ### Camera baseline · 相机基线
 
 Use the same report. On build #2, `camss=disabled` and `cci-adapters=1 clients=0 bound=0` mean the controller registered without clients. Both L19 views reported 2,850,000 µV configured. L19 and LVS1 were disabled with zero users. Keep the RPM and SPMI readings separate. A synthetic NV12 preview passed three 1280×960 RGBA buffers through `videoconvertscale` and `appsink`. This baseline uses no physical sensor.
@@ -374,3 +378,18 @@ The table excludes desktop rotation, rendering and shutter latency.
 
 在相机测试内核冷启动以及镜头切换后分别复测。横竖屏缓慢平移手机，对照
 应用体验。上表不含桌面旋转、渲染和快门延迟。
+
+<a id="atlas-armv7"></a>
+## ARMv7 renderer regression · 渲染回归
+
+After the [local desktop build](BUILD.md), use the same `w` directory and the Rust target `armv7-unknown-linux-musleabihf`. Install `qemu-user` for `qemu-arm`. Run from the repository root.
+
+按[本地构建](BUILD.md)编译桌面后，保留原来的 `w` 变量和 ARMv7 Rust 工具链，安装 `qemu-user`，在仓库根目录执行。
+
+```bash
+python3 devices/microsoft-makepeace/tests/atlas-armv7.py "$w/prepared/source/shell/vendor/femtovg-0.28.0"
+```
+
+Expect five passes for 1, 511, 1024, 2047 and 2048 rows. The test runs the exported copy loop on a simulated 32-bit Cortex-A7. Check on-device rendering separately in test 3.
+
+预期 5 组全部通过。原版代码在 2048 行时分配长度溢出。此项只覆盖 32 位图集扩宽逻辑，显示效果和流畅度仍按测试 3 验收。

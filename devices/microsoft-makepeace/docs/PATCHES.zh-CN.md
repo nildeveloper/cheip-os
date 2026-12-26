@@ -2,7 +2,7 @@
 
 [English](PATCHES.md) · [构建指南](BUILD.md) · [真机验收表](TESTING.md) · [设备说明](../README.zh-CN.md)
 
-适用于 Lumia 640 XL LTE 双卡版 RM-1096，基于 Cheip OS 0.6.46。**完整的 RM-1096 构建会自动应用 20 个设备内核补丁和 4 个用户空间补丁。** 另有 13 个上游公共内核补丁。下文的编号只指设备内核补丁。
+适用于 Lumia 640 XL LTE 双卡版 RM-1096，基于 Cheip OS 0.6.46。**完整的 RM-1096 构建会自动应用 20 个设备内核补丁和 5 个用户空间补丁。** 另有 13 个上游公共内核补丁。下文的编号只指设备内核补丁。
 
 ## 先按现象查
 
@@ -19,7 +19,7 @@
 
 ## 哪个镜像包含这些补丁
 
-[公共发布流程](../../../.github/workflows/release.yml)生成的 `dist-qcom-msm8226.img.xz` 是基础镜像。只切换到 Makepeace 设备树不会应用这 24 个补丁。设备 PR 保留公共内核。在 `dev/microsoft-makepeace` 上，[可选设备内核](../kernel/README.md)应用 20 个补丁，[完整镜像](BUILD.md)还会应用 4 个用户空间补丁。开发分支的[手动工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)使用同一套设备脚本。
+[公共发布流程](../../../.github/workflows/release.yml)生成的 `dist-qcom-msm8226.img.xz` 是基础镜像。只切换到 Makepeace 设备树不会应用这 25 个补丁。设备 PR 保留公共内核。在 `dev/microsoft-makepeace` 上，[可选设备内核](../kernel/README.md)应用 20 个补丁，[完整镜像](BUILD.md)还会应用 5 个用户空间补丁。开发分支的[手动工作流](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml)使用同一套设备脚本。
 
 刷卡前，核对产物 `makepeace-rm1096-sd-<运行号>` 中的 `build-info.json`。确认 `model` 为 `RM-1096`、`source` 对应预期提交、`kernel` 为 `6.16.12-makepeace`、`modem` 为 `off`，再按[安装说明](../README.zh-CN.md)校验镜像摘要。
 
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | 1. 内核 | [build.sh](../build.sh) | 从固定的 [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8) 导出源码。先应用[上游公共补丁](../../../kernel/)，再按文件名应用 [0001 至 0020](../kernel/)。合并 [config-additions](../kernel/config-additions)，生成内核与配套模块。 |
 | 2. 用户空间 | [prepare.sh](../build/prepare.sh) | 在独立的上游源码副本中依次应用 [shell.patch](../patches/shell.patch)、[services.patch](../patches/services.patch)、[browser.patch](../patches/browser.patch)。[中文准备脚本](../pkg/zh-CN/prepare.sh) 最后应用 [zh.patch](../patches/zh.patch)，生成词库、安装译文与字体。 |
-| 3. 桌面与服务 | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | 交叉编译 ARMv7 桌面，放入服务、私有相机依赖、内存优先级配置和模块。单独替换内核无法获得这些改动。 |
+| 3. 桌面与服务 | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | 校验渲染库源码并应用 [femtovg.patch](../patches/femtovg.patch)，再交叉编译 ARMv7 桌面，放入服务、私有相机依赖、内存优先级配置和模块。单独替换内核无法获得这些改动。 |
 | 4. 设备树与镜像 | [board.py](../kernel/board.py) · [assemble.py](../build/assemble.py) | 在指定版本的原始 Makepeace DTB 上应用 [makepeace.dtsi](../kernel/makepeace.dtsi)。校验全部属性，更新根目录和 `/xl/` 两个副本，让 extlinux 选用后者。重建 initramfs，回读文件并检查两个文件系统。 |
 
 上游和设备补丁都有 `0001` 等编号，排查时带上目录名。上游公共层提供多核启动、GPU、WCN36xx、音频等基础支持。下面只记录 RM-1096 的增量。
@@ -44,11 +44,12 @@
 | [services.patch](../patches/services.patch) | 无线启动看 `wifi_nv_install`、`wifi_epoch` 和 `wifi_retry`，基带检查从 `modem_files_ready` 开始，辅助命令看 `system/cheip-helper`。 |
 | [browser.patch](../patches/browser.patch) | 在 `system/cheip-web/cheip-web` 中查 `check_webkit`、`compile_rules`、`on_web_process_terminated`。 |
 | [zh.patch](../patches/zh.patch) | 语言表看 `shell/build.rs`，键盘看 `keyboard.slint`。另见[输入法实现](../pkg/zh-CN/pinyin.rs)和[词库生成器](../pkg/zh-CN/dictionary.py)。 |
+| [femtovg.patch](../patches/femtovg.patch) | 运行 [build-shell.sh](../build/build-shell.sh) 后，查看 `source/shell/vendor/femtovg-0.28.0` 下的 `src/clip/fill.rs`。 |
 
 ## 无线与启动
 
 - **设备树**将 WLAN 中断 145、146 配为高电平触发。[checks.py](../build/checks.py) 会验证旧的边沿触发配置被拒绝。
-- **[services.patch](../patches/services.patch)** 修改 `cheip-firmware` 和 `cheip-helper`。按摘要识别 WCN3620 NV，保留未知本地数据。等待无线子系统自动启动，同一轮启动中重复发生 HAL 38 才缩短等待。重试前确认目标、无线活动和停止状态，避免打断蓝牙。音频启动不再等待 Wi-Fi 关联。
+- **[services.patch](../patches/services.patch)** 修改 `cheip-firmware` 和 `cheip-helper`。按摘要识别 WCN3620 NV，保留未知本地数据。等待无线子系统自动启动，同一轮启动中重复发生 HAL 38 才缩短等待。重试前确认目标、无线活动和停止状态，避免打断蓝牙。无线重启后，确认本轮 HAL 启动成功、无线处理器正在运行且 wlan0 存在时，跳过重复的 6 秒探测等待。确认 HAL 就绪后才让联网和音频启动并行，证据不足时保留原等待。音频 DSP 启动后的 12 秒保护期不变。
 - **证据**　原版 0.6.42 启动文件也复现过 38。旧卡一次热重启对照中，关联耗时从 52.38 秒降到 35.86 秒。这个样本不能说明冷启动已修复，也没有证明重新关联导致蓝牙杂音。当前补丁序列未启用 PTA 实验。
 - **验收**　按[测试 1、2](TESTING.md)记录同一轮启动的时间和 `hal38`、`wlan-success`、`associations`。先报错后联网，应记为“恢复成功，首次失败仍在”。看不到内核日志时记为未知。
 
@@ -69,6 +70,7 @@
 | [0007 · 电流](../kernel/0007-iadc-current.patch) | 保留 ADC 校准差值的正负号及微安精度。桌面另按 3000 mAh 标称容量处理电量估算。 | 对比插拔 USB 前后的电流方向与量级。电量百分比准确性仍需独立验证。 |
 | [0008 · Kionix](../kernel/0008-kxcjk-read-error.patch) | 只在 KXCJK 身份读取失败时增加错误码。RM-1096 上实际工作的加速度计是 BMA250E。 | 旋转异常先查设备树、`bma=registered` 和方向矩阵，不用此补丁判断 BMA 是否正常。 |
 | [0010 · Adreno](../kernel/0010-adreno-a3xx.patch) | 添加 `msm_gpu_a3xx_sample` 跟踪点。启用跟踪时记录忙周期、时钟和选择器，保持计数器配置。 | 对比静置与下拉时的样本及闪烁时间。跟踪点本身不提高帧率。 |
+| [FemtoVG](../patches/femtovg.patch) | 裁剪图集扩宽前先算行数。原算法用旧字节数乘新宽度，即使结果只需 4 MiB，中间值也会在 32 位平台溢出。 | [ARMv7 回归测试](TESTING.md#atlas-armv7)检查原像素和补零区域。真机另测通知栏和旋转。 |
 
 [设备树](../kernel/makepeace.dtsi) 将加速度计从旧的 0x1e 节点改为 0x18 的 BMA250E。[shell.patch](../patches/shell.patch) 读取 IIO 方向矩阵、适配 APDS9930 光照通道，并将通知栏手势目标与动画进度分离。按[测试 3](TESTING.md)分别检查四向旋转、自动亮度、两级下拉、编辑、电源、设置及横线位置。
 
@@ -117,11 +119,11 @@
 
 | 补丁 | 生效条件和作用 | 怎么验 |
 | --- | --- | --- |
-| [browser.patch](../patches/browser.patch) | 后台核对特定 WebKit 库的 SHA-256，匹配后才编译网络过滤规则。校验未通过时保留 CSS 降级路径，网页进程异常时提供重试。旧卡的损坏库曾另行替换，此补丁不会修复损坏文件。 | 按测试 5 依次打开空白页、本地 HTML、公共网页，旋转后返回。区分单页失败、进程退出和整个应用关闭。 |
+| [browser.patch](../patches/browser.patch) | 0.6.46 与旧卡的 WebKit 库同名但内容不同。后台校验 SHA-256，匹配这两个已核实版本之一才编译 Lite 网络过滤规则。校验未通过时保留 CSS 降级路径，网页进程异常时提供重试。旧卡的损坏库曾另行替换，此补丁不会修复损坏文件。 | 按测试 5 依次打开空白页、本地 HTML、公共网页，旋转后返回。区分单页失败、进程退出和整个应用关闭。 |
 | [zh.patch](../patches/zh.patch) | 将中文接入语言列表、日期、界面和键盘。依赖 [中文资源](../pkg/zh-CN/) 中的译文、离线拼音和字体。 | 主机已核对译文、字形和词库。按测试 5 切换中英文、选词翻页、删除、重启，检查设置是否保留。 |
 
 ## 复测和维护
 
-1. 按[构建指南](BUILD.md)准备源码，运行 [check.sh](../build/check.sh)。其中 [boot-test](../tests/boot-test.sh)、[nv-test](../tests/nv-test.sh)、[backup-test](../tests/backup-test.sh) 分别检查无线重试、NV 保护、分区别名与备份。它们使用模拟输入。
+1. 按[构建指南](BUILD.md)准备源码，运行 [check.sh](../build/check.sh)。其中 [boot-test](../tests/boot-test.sh)、[nv-test](../tests/nv-test.sh)、[backup-test](../tests/backup-test.sh) 分别检查无线重试、NV 保护、分区别名与备份。这些测试使用模拟输入。[browser-test](../tests/browser-test.py) 检查两种已知 WebKit 库摘要、未知摘要和读库失败时的行为。
 2. 写入备用卡，按[验收表](TESTING.md)采集 [report.sh](../tests/report.sh) 摘要。记录提交号、镜像校验值、实际现象和时间。报告不包含所有驱动属性，缺失项记为未观察。回退时关机换回原卡。
 3. 升级上游时核对补丁所改代码是否已被吸收。特别复查 0002→0004、0006→0016、0009→0012 和 0011→0015。更新 [设备树校验](../kernel/board.py) 前先审查实际属性差异。新增或移除补丁时同步更新中英文索引和验收项。

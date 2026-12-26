@@ -21,7 +21,7 @@ RM-1096 专用内核和完整镜像仍按 0.6.46 的扩展设备树、initramfs 
 | --- | --- |
 | [kernel](../kernel/) · [build.sh](../build.sh) | Board kernel and DTB. 内核补丁按编号应用，校验设备树节点和属性。 |
 | [build](../build/) | Source export and image assembly. 导出源码、准备系统文件、组装和回读镜像。 |
-| [patches](../patches/) | Desktop, Maps, services, browser and language support. 构建时应用桌面、地图、服务、浏览器及中文补丁。 |
+| [patches](../patches/) | Desktop, renderer, Maps, services, browser and language support. 构建时应用桌面、渲染、地图、服务、浏览器及中文补丁。 |
 | [pkg/runtime](../pkg/runtime/) | ARM dependencies and helpers. 固定依赖版本，保留硬件辅助工具和服务优先级。 |
 | [pkg/zh-CN](../pkg/zh-CN/) | Chinese catalog, input method and licenses. 简体中文翻译、离线拼音、字体校验及许可。 |
 | [tests](../tests/) | Regression tests and a read-only report. 回归测试和真机只读采样。 |
@@ -40,7 +40,7 @@ The phone observations below come from the earlier test card. Clean-image result
 | Chinese / 中文 | Host translation and Pinyin tests passed. Check layout and persistence. 在设置中切换简体中文，检查横竖屏排版、拼音候选和重启后语言。 |
 | Peripherals / 外设 | PN547 registered. [Both cameras](TESTING.md#camera-modules--双摄模组) delivered preview buffers and in-memory JPEGs on a test DTB. NFC tag reading and flash limits remain open. 专用测试树已取得前后摄预览帧和内存 JPEG，NFC 读卡与闪光灯限流仍待确认。 |
 | Modem / 基带 | The MSM8926 driver can bind. Keep MSS offline. 蜂窝和卫星定位不可用，网络定位单独验证。 |
-| Power / 电源 | Charging accuracy, suspend, OTA compatibility and dual boot remain unverified. 充电读数、休眠、更新保留适配和双启动仍待验证。 |
+| Power / 电源 | Charging accuracy, suspend and OTA compatibility remain unverified. The discontinued dual-boot experiment is excluded. 充电读数、休眠和更新后能否保留适配仍待验证。双系统实验已停止，未纳入镜像。 |
 
 ## Manual CI · 手动构建
 
@@ -95,7 +95,9 @@ bash "$s/image.sh" "$w/base.img.xz" "$w/prepared" "$w/cheip-shell" "$w/kernel/pa
 echo "$w/dist"
 ```
 
-The input image and the font are verified by SHA-256. Both DTBs, the active extlinux entry,
+The build verifies the base image, font and FemtoVG 0.28.0 crate by SHA-256.
+[prepare-femtovg.py](../build/prepare-femtovg.py) reads the Cargo cache or downloads the pinned crate from crates.io and patches only the exported copy.
+渲染库优先读取 Cargo 缓存，缺失时下载。补丁只写入导出目录，重试构建时请重新导出源码。可在编译后运行 [ARMv7 回归测试](TESTING.md#atlas-armv7)。 Both DTBs, the active extlinux entry,
 the early modules and both filesystems are checked during assembly.
 镜像基于上游原始分区，不读取旧卡、原厂固件或个人校准数据。启动参数保留 `cheip.off=modem`。
 可向 `prepare.sh` 追加本地字体路径。词库由 jieba 0.42.1 和 pypinyin 0.55.0 在构建时生成并校验，手机端可离线使用。

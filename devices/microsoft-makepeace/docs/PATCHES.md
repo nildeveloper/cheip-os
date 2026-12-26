@@ -2,7 +2,7 @@
 
 [简体中文](PATCHES.zh-CN.md) · [Build guide](BUILD.md) · [Acceptance tests](TESTING.md) · [Device overview](../README.md)
 
-For the Lumia 640 XL LTE Dual SIM RM-1096 on Cheip OS 0.6.46. **A full RM-1096 build automatically applies 20 device kernel patches and 4 userspace patches.** It also uses 13 shared upstream kernel patches. Numbers below refer only to the device kernel series.
+For the Lumia 640 XL LTE Dual SIM RM-1096 on Cheip OS 0.6.46. **A full RM-1096 build automatically applies 20 device kernel patches and 5 userspace patches.** It also uses 13 shared upstream kernel patches. Numbers below refer only to the device kernel series.
 
 ## Start with the symptom
 
@@ -19,7 +19,7 @@ Earlier phone observations describe previous test cards. Host checks exercise so
 
 ## Which image includes these patches?
 
-The [shared release workflow](../../../.github/workflows/release.yml) produces the base image `dist-qcom-msm8226.img.xz`. Selecting the Makepeace device tree alone does not apply these 24 patches. The device PR keeps the stock kernel. On `dev/microsoft-makepeace`, the [optional board kernel](../kernel/README.md) adds 20 patches and the [full local build](BUILD.md) also applies four userspace patches. The development branch also runs the same device scripts through a [manual workflow](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml).
+The [shared release workflow](../../../.github/workflows/release.yml) produces the base image `dist-qcom-msm8226.img.xz`. Selecting the Makepeace device tree alone does not apply these 25 patches. The device PR keeps the stock kernel. On `dev/microsoft-makepeace`, the [optional board kernel](../kernel/README.md) adds 20 patches and the [full local build](BUILD.md) also applies five userspace patches. The development branch also runs the same device scripts through a [manual workflow](https://github.com/nildeveloper/cheip-os/blob/dev/microsoft-makepeace/.github/workflows/makepeace.yml).
 
 Before writing the card, open `build-info.json` in the `makepeace-rm1096-sd-<run number>` artifact. Check that `model` is `RM-1096`, `source` matches the expected commit, `kernel` is `6.16.12-makepeace` and `modem` is `off`. Verify the image checksum using the [installation instructions](../README.md).
 
@@ -29,7 +29,7 @@ Before writing the card, open `build-info.json` in the `makepeace-rm1096-sd-<run
 | --- | --- | --- |
 | 1. Kernel | [build.sh](../build.sh) | Export [6.16.12-msm8226-u2](https://github.com/msm8226-mainline/linux/commit/57a693c8bfc6ba8dd9f737b10b8fff2c6d3484c8). Apply the [shared series](../../../kernel/) first, then [0001 through 0020](../kernel/) in filename order. Merge [config-additions](../kernel/config-additions) and build the kernel and matching modules. |
 | 2. Userspace | [prepare.sh](../build/prepare.sh) | Apply [shell.patch](../patches/shell.patch), [services.patch](../patches/services.patch) and [browser.patch](../patches/browser.patch) to a clean upstream export. The [Chinese staging script](../pkg/zh-CN/prepare.sh) applies [zh.patch](../patches/zh.patch) last, generates the dictionary and installs the translation and font. |
-| 3. Desktop and services | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | Cross-compile the ARMv7 desktop. Stage services, private camera libraries, memory priorities and modules. A kernel-only update omits these userspace changes. |
+| 3. Desktop and services | [build-shell.sh](../build/build-shell.sh) · [stage.sh](../build/stage.sh) | Apply [femtovg.patch](../patches/femtovg.patch) to the verified renderer source and cross-compile the ARMv7 desktop. Stage services, private camera libraries, memory priorities and modules. A kernel-only update omits these userspace changes. |
 | 4. Device tree and image | [board.py](../kernel/board.py) · [assemble.py](../build/assemble.py) | Apply [makepeace.dtsi](../kernel/makepeace.dtsi) to the pinned stock Makepeace DTB. Check every property, replace both copies and select the one under `/xl/` in extlinux. Rebuild initramfs, read back injected files and check both filesystems. |
 
 Always include the patch directory when reporting a number. The shared series has its own 0001 and supplies the Lumia baseline for secondary CPUs, GPU, WCN36xx and audio.
@@ -44,11 +44,12 @@ To read the edited upstream files, run [prepare.sh](../build/prepare.sh) and ope
 | [services.patch](../patches/services.patch) | Wireless startup in `wifi_nv_install`, `wifi_epoch` and `wifi_retry`. Start modem checks at `modem_files_ready`. See `system/cheip-helper` for helper commands. |
 | [browser.patch](../patches/browser.patch) | In `system/cheip-web/cheip-web`, find `check_webkit`, `compile_rules` and `on_web_process_terminated`. |
 | [zh.patch](../patches/zh.patch) | Language table in `shell/build.rs`, keyboard in `keyboard.slint`. See also the [input method](../pkg/zh-CN/pinyin.rs) and [dictionary generator](../pkg/zh-CN/dictionary.py). |
+| [femtovg.patch](../patches/femtovg.patch) | See `src/clip/fill.rs` in `source/shell/vendor/femtovg-0.28.0` after [build-shell.sh](../build/build-shell.sh) runs. |
 
 ## Wireless startup
 
 - The [board overlay](../kernel/makepeace.dtsi) changes WLAN interrupts 145 and 146 to level high. [checks.py](../build/checks.py) rejects the previous edge-triggered configuration.
-- [services.patch](../patches/services.patch) changes `cheip-firmware` and `cheip-helper`. Verify the WCN3620 NV file by digest and preserve unknown local data. Wait for wireless autoboot. Only repeated HAL 38 failures in one firmware boot shorten the grace period. Check the target, radio activity and stop state before restarting. Audio startup can proceed during association.
+- [services.patch](../patches/services.patch) changes `cheip-firmware` and `cheip-helper`. Verify the WCN3620 NV file by digest and preserve unknown local data. Wait for wireless autoboot. Only repeated HAL 38 failures in one firmware boot shorten the grace period. Check the target, radio activity and stop state before restarting. After a restart, a fresh HAL success on a running radio with wlan0 skips the redundant six-second probe. Only confirmed HAL startup lets network association run alongside audio. Missing or stale evidence keeps the conservative waits. The twelve-second post-ADSP guard remains in place.
 - Stock 0.6.42 boot files also reproduced status 38. In one previous warm-boot comparison, association time fell from 52.38 s to 35.86 s. Cold-start reliability and the link between reassociation and audio glitches remain open. The PTA experiment stays off.
 - In [tests 1 and 2](TESTING.md), record `hal38`, `wlan-success`, `associations` and timestamps from the same boot. A later connection after an initial error counts as recovery. Missing kernel logs leave the first attempt unknown.
 
@@ -69,6 +70,7 @@ To read the edited upstream files, run [prepare.sh](../build/prepare.sh) and ope
 | [0007 · Current](../kernel/0007-iadc-current.patch) | Preserve the ADC offset sign and microamp precision. The desktop separately uses a nominal 3000 mAh capacity. | Compare current direction and magnitude with USB attached and removed. Verify percentage accuracy independently. |
 | [0008 · Kionix](../kernel/0008-kxcjk-read-error.patch) | Include the bus error code on failed KXCJK identity reads. The observed RM-1096 sensor is a BMA250E. | For rotation, check the board tree, `bma=registered` and mount matrix. This diagnostic cannot validate the BMA. |
 | [0010 · Adreno](../kernel/0010-adreno-a3xx.patch) | Add the optional `msm_gpu_a3xx_sample` tracepoint for busy cycles, clock and selector. Leave the counter setup intact. | Correlate idle and scrolling samples with flicker times. The event provides measurements only. |
+| [FemtoVG](../patches/femtovg.patch) | Calculate the row count before widening the clip atlas. Multiplying the old byte count by the new width could overflow a 32-bit integer even when the output was only 4 MiB. | [ARMv7 regression](TESTING.md#atlas-armv7) checks copied pixels and zero padding. Retest shade gestures and rotation on the phone. |
 
 The [board overlay](../kernel/makepeace.dtsi) replaces the previous 0x1e node with BMA250E at 0x18. [shell.patch](../patches/shell.patch) reads the IIO mount matrix and indexed APDS9930 light channel and separates the shade gesture target from animation progress. Run [test 3](TESTING.md) for rotation, automatic brightness, both shade levels, Edit, Power, Settings and handle spacing.
 
@@ -117,11 +119,11 @@ The normal image keeps CAMSS disabled. The [camera test DTB](TESTING.md#camera-m
 
 | Patch | Behavior and conditions | Verification |
 | --- | --- | --- |
-| [browser.patch](../patches/browser.patch) | Check a specific WebKit library digest in the background before compiling network filters. Keep a CSS fallback and offer retry on a web process failure. The damaged library on the earlier card was replaced separately. | In test 5 open a blank page, local HTML and a public page. Rotate and return. Distinguish page failure, process termination and application exit. |
+| [browser.patch](../patches/browser.patch) | Accept the verified 0.6.46 WebKit build and the earlier verified build by SHA-256 before compiling Lite network filters. Both use the same library filename. Keep a CSS fallback and offer retry on a web process failure. The damaged library on the earlier card was replaced separately. | In test 5 open a blank page, local HTML and a public page. Rotate and return. Distinguish page failure, process termination and application exit. |
 | [zh.patch](../patches/zh.patch) | Add Chinese to language selection, dates, UI and keyboard. Uses the [catalog, offline Pinyin and font setup](../pkg/zh-CN/). | Host checks covered translations, glyphs and the dictionary. In test 5 switch languages, page through candidates, edit and reboot to verify persistence. |
 
 ## Retest and maintenance
 
-1. Follow the [build guide](BUILD.md) and run [check.sh](../build/check.sh). [boot-test](../tests/boot-test.sh), [nv-test](../tests/nv-test.sh) and [backup-test](../tests/backup-test.sh) exercise wireless recovery, NV preservation, partition aliases and backup handling with simulated inputs.
+1. Follow the [build guide](BUILD.md) and run [check.sh](../build/check.sh). [boot-test](../tests/boot-test.sh), [nv-test](../tests/nv-test.sh) and [backup-test](../tests/backup-test.sh) exercise wireless recovery, NV preservation, partition aliases and backup handling with simulated inputs. [browser-test](../tests/browser-test.py) checks both accepted WebKit builds, a different digest and an unreadable library.
 2. Write a spare card and collect the [read-only report](../tests/report.sh) as described in [acceptance tests](TESTING.md). Record the commit, image digest, symptoms and times. The report covers selected fields only. Mark missing observations unknown. Power off and swap back to the original card to revert.
 3. On upstream changes, check whether each patch is still needed. Recheck 0002→0004, 0006→0016, 0009→0012 and 0011→0015 together. Review actual DTB changes before updating [board verification](../kernel/board.py). Keep both indexes and the test plan in sync when adding or dropping patches.
